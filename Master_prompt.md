@@ -69,8 +69,8 @@
 - **`state.json` race** е решен (atomic replace + retry). Ако пипаш `State.save()`/`ChunkerState.save()` — запази retry логиката.
 
 ### 2.4 Модели
-- **Generator (статии):** `z-ai/glm-5.3-flash` или `openai/gpt-6.1-sol`. `reasoning_effort: "low"` — само за GLM, не го пращай на gpt.
-- **Verifier (dual):** `deepseek/deepseek-v3.2` + `openai/gpt-oss-120b`. **Arbiter:** `openai/gpt-6.1-sol-pro`.
+- **Generator (статии):** `z-ai/glm-5.3-flash` или `openai/gpt-6.2-sol`. `reasoning_effort: "low"` — само за GLM, не го пращай на gpt.
+- **Verifier (dual):** `deepseek/deepseek-v3.2` + `openai/gpt-oss-120b`. **Arbiter:** `openai/gpt-6.2-sol-pro`.
 - **Classify (chunker):** `openai/gpt-oss-120b` — не сменяй на по-скъп без питане.
 - **`temperature`:** 0.3 статии, 0.05–0.1 verifier, 0.15 математика.
 - **`max_tokens`:** 32k статии, 8k extractor, 8k classify. Стойностите идват от `config.json` — не ги hardcode-вай.

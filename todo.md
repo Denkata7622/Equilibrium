@@ -131,7 +131,7 @@ _Източник: консолидация на всички идеи от ра
 | 6.3 | Смени и generator, и verifier на евтини | ✅ v6 |
 | 6.4 | GLM-5.3-Flash за verifier | ✅ |
 | 6.5 | Gemini 3.8 Flash за generator (ако 120b се провали) | 💡 идея |
-| 6.6 | GPT-6.1 Sol като fallback за generator | 💡 идея |
+| 6.6 | gpt-6.2 Sol като fallback за generator | 💡 идея |
 
 ---
 

@@ -4,7 +4,7 @@ import os, re, sys, time, subprocess, requests
 API_URL = os.environ.get("HACKCLUB_API_URL",
                          "https://ai.hackclub.com/proxy/v1/chat/completions")
 API_KEY = os.environ["HACKCLUB_API_KEY"]
-MODEL   = os.environ.get("COMMIT_MODEL", "openai/gpt-6.1-sol")
+MODEL   = os.environ.get("COMMIT_MODEL", "openai/gpt-6.2-sol")
 MAX_DIFF_CHARS   = int(os.environ.get("COMMIT_MAX_CHARS", "14000"))
 MAX_PATCH_SAMPLE = 2000
 VALID_TYPES = ("feat|fix|docs|style|refactor|test|build|chore|data|perf|ci")

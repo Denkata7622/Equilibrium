@@ -73,8 +73,8 @@ window.AI_CONFIG = {
   models: [...5 модела...],
   api_url: "/api/chat",           // relative, same-origin
   api_key: "",
-  model: "openai/gpt-6.1-sol",
-  memory_model: "openai/gpt-6.1-sol"
+  model: "openai/gpt-6.2-sol",
+  memory_model: "openai/gpt-6.2-sol"
 };
 ```
 
@@ -345,7 +345,7 @@ output/<point>/ — deep.md, text.md, metadata.json, verify.md
 ```json
 {
   "generator": {
-    "model": "openai/gpt-6.1-sol",  // или z-ai/glm-5.3-flash
+    "model": "openai/gpt-6.2-sol",  // или z-ai/glm-5.3-flash
     "max_tokens": 32000,
     "temperature": 0.3,
     "reasoning_effort": null
@@ -524,7 +524,7 @@ use_improve = actual_wc >= improve_threshold
 **Dual verification:**
 - Verifier 1: `deepseek/deepseek-v3.2`
 - Verifier 2: `openai/gpt-oss-120b`
-- Ако двамата се разминават → arbiter: `openai/gpt-6.1-sol-pro`
+- Ако двамата се разминават → arbiter: `openai/gpt-6.2-sol-pro`
 
 **Output:** `pipeline/problems/<point_id>/`
 - `problems.json` — id "1.4-M4", difficulty, problem, status
@@ -661,7 +661,7 @@ Copy-Item "output" "..\backups\$ts\output" -Recurse -Force
 
 ### 9.4 Избран модел
 
-- Generator: `z-ai/glm-5.3-flash` (предишен), ще се сменя на `openai/gpt-6.1-sol` за R.1-R.15
+- Generator: `z-ai/glm-5.3-flash` (предишен), ще се сменя на `openai/gpt-6.2-sol` за R.1-R.15
 - Verifier: `z-ai/glm-5.3-flash` (трябва да се смени на `deepseek/deepseek-v3.2` или Sol)
 
 ### 9.5 Приложени fix-ове (в pipeline.py)
@@ -768,12 +768,12 @@ python ai_proxy.py
 
 | Задача | Модел | Защо |
 |---|---|---|
-| Доказателствени статии | `gpt-6.1-sol` | 99% ProofBench |
+| Доказателствени статии | `gpt-6.2-sol` | 99% ProofBench |
 | Процедурни статии | `glm-5.3-flash` | Достатъчно, 40× по-евтин |
-| Verification (final) | `gpt-6.1-sol` | Хваща чужди грешки |
+| Verification (final) | `gpt-6.2-sol` | Хваща чужди грешки |
 | Verification (quick) | `glm-5.3-flash` | За batch тест |
 | Classification | `gpt-oss-120b` | Достатъчно |
-| Arbiter | `gpt-6.1-sol-pro` | За dual verify разминаване |
+| Arbiter | `gpt-6.2-sol-pro` | За dual verify разминаване |
 
 ---
 

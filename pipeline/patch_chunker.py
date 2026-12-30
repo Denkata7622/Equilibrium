@@ -140,7 +140,7 @@ OLD_6 = '''        problems = parsed["problems"]
         log.info(f"[{pdf_name}] chunk {chunk['start']}-{chunk['end']}: {len(problems)} problems ({dur}s)")'''
 
 NEW_6 = '''        problems = parsed["problems"]
-        self.state.add_cost(0.05)  # реален ~cost на gpt-6.1-sol
+        self.state.add_cost(0.05)  # реален ~cost на gpt-6.2-sol
         log.info(f"[{pdf_name}] chunk {chunk['start']}-{chunk['end']}: {len(problems)} problems ({dur}s)")'''
 
 # ─── Patch 7: BudgetExhausted catch в run_extract ───
