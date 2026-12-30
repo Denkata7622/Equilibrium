@@ -6,14 +6,37 @@ import time
 import signal
 import subprocess
 import threading
+import os
+import re
+import copy
 from pathlib import Path
 from datetime import datetime, date
 from flask import Flask, render_template, send_from_directory, abort, jsonify, request
 import requests
 
-API_URL = 'https://ai.hackclub.com/proxy/v1/chat/completions'
-API_KEY = 'REDACTED'
+# ─── Load .env from repo root (parent of pipeline/) ───
+try:
+    from dotenv import load_dotenv
+    _env_path = Path(__file__).resolve().parent.parent / ".env"
+    if _env_path.exists():
+        load_dotenv(_env_path)
+        print(f"[serve.py] loaded .env from {_env_path}")
+    else:
+        print(f"[serve.py] .env not found at {_env_path} — using system env only")
+except ImportError:
+    print("[serve.py] python-dotenv not installed. Run: python -m pip install python-dotenv")
 
+API_URL = os.environ.get(
+    "HACKCLUB_API_URL",
+    "https://ai.hackclub.com/proxy/v1/chat/completions",
+)
+API_KEY = os.environ.get("HACKCLUB_API_KEY", "")
+if not API_KEY:
+    raise SystemExit(
+        "\n[serve.py] HACKCLUB_API_KEY липсва.\n"
+        "Попълни го в .env (в repo root) или:\n"
+        "  $env:HACKCLUB_API_KEY='sk-hc-v1-...'; python serve.py\n"
+    )
 BASE = Path(__file__).parent.resolve()
 SITE_DIR = BASE.parent
 ARTICLES = SITE_DIR / "generated" / "articles"
@@ -25,6 +48,13 @@ COSTS_LEDGER   = SITE_DIR / "generated" / "costs" / "ledger.jsonl"
 COSTS_COMBINED = SITE_DIR / "generated" / "costs" / "combined.json"
 COSTS_HISTORICAL = BASE / "provider_costs.json"
 LOGS_DIR = BASE / "logs"
+CONTENT_PINS = BASE / "content_pins.json"
+
+try:
+    from prompts import ARTICLE_PROMPT_VERSION
+except Exception as _prompt_err:
+    ARTICLE_PROMPT_VERSION = ""
+    print(f"[serve.py] ⚠ ARTICLE_PROMPT_VERSION unavailable: {_prompt_err}")
 
 app = Flask(__name__, template_folder="templates", static_folder="static")
 
@@ -38,6 +68,11 @@ _tool_proc = None
 _tool_lock = threading.Lock()
 _tool_name = None
 _tool_started = None
+
+# ─── Content generation/regeneration job ───
+_content_job = None
+_content_proc = None
+_content_job_lock = threading.Lock()
 
 
 def load_json(path, default=None):
@@ -217,6 +252,9 @@ def api_chat():
         'openai/gpt-oss-120b',
         'openai/gpt-6.1-sol',
         'openai/gpt-6.1-sol-pro',
+        'openai/gpt-6.2-sol',
+        'openai/gpt-6.2-sol-pro',
+        'google/gemini-3.8-flash',
     }
 
     data = request.get_json(silent=True) or {}
@@ -243,6 +281,121 @@ def api_chat():
         return jsonify({"error": f"AI API грешка: {e}"}), 502
     except Exception as e:
         return jsonify({"error": str(e) or "Unknown error"}), 500
+
+# ═══════════════════════════════════════════════════════════════
+# API: AI MEMORY — structured facts about the user
+# ═══════════════════════════════════════════════════════════════
+import re as _re
+MEMORY_FILE = BASE / "memory.json"
+
+@app.route("/api/explain-simple", methods=["POST"])
+def api_explain_simple():
+    """Пренаписва статия на прост език, с примери."""
+    data = request.get_json(silent=True) or {}
+    article = data.get("article", "")
+    point_id = data.get("point_id", "?")
+
+    if not article or len(article) < 100:
+        return jsonify({"error": "article text too short"}), 400
+
+    prompt = f"""Ти си учител по математика за 8-ми клас. Обясни следния текст 
+на прост български, сякаш говориш на ученик, който не е разбрал урока.
+
+Правила:
+- Кратки изречения (до 12 думи).
+- Замени всяка формула с думи: "a²+2ab+b²" → "първият квадрат, плюс два 
+  пъти произведението, плюс вторият квадрат".
+- Давай по един конкретен числов пример след всяка идея.
+- Не използвай "тъждество", "равносилно", "дискриминанта" без обяснение в скоби.
+- Структура: 1) Какво е идеята с едно изречение. 2) Защо работи, с пример. 
+  3) Как се използва, с пример. 4) Какво да внимаваш.
+
+Текст:
+{article[:8000]}
+"""
+
+    try:
+        r = requests.post(
+            API_URL,
+            headers={"Authorization": f"Bearer {API_KEY}",
+                     "Content-Type": "application/json"},
+            json={"model": "openai/gpt-6.1-sol",
+                  "messages": [{"role": "user", "content": prompt}],
+                  "temperature": 0.4, "max_tokens": 2000},
+            timeout=120,
+        )
+        r.raise_for_status()
+        text = r.json()["choices"][0]["message"]["content"].strip()
+        return jsonify({"ok": True, "simple": text, "point_id": point_id})
+    except Exception as e:
+        return jsonify({"ok": False, "error": str(e)}), 500
+
+
+@app.route("/api/memory", methods=["GET", "POST"])
+def api_memory():
+    if request.method == "GET":
+        return jsonify(load_json(MEMORY_FILE, {"facts": []}))
+
+    data = request.get_json(silent=True) or {}
+    updates = data.get("updates", [])
+    removals = data.get("removals", [])
+
+    mem = load_json(MEMORY_FILE, {"facts": []})
+    facts = {f["key"]: f for f in mem.get("facts", [])}
+
+    for u in updates:
+        k, v = u.get("key"), u.get("value")
+        if k and v:
+            facts[k] = {"key": k, "value": v, "updated": time.time()}
+
+    for k in removals:
+        facts.pop(k, None)
+
+    out = {"facts": list(facts.values())}
+    MEMORY_FILE.write_text(
+        json.dumps(out, ensure_ascii=False, indent=2), encoding="utf-8"
+    )
+    return jsonify({"ok": True, "count": len(facts)})
+
+
+@app.route("/api/memory/extract", methods=["POST"])
+def api_memory_extract():
+    """Извлича факти от разговор чрез AI. Temp=0 за стабилност."""
+    data = request.get_json(silent=True) or {}
+    conversation = data.get("conversation", "")
+    current = load_json(MEMORY_FILE, {"facts": []})
+
+    prompt = (
+        "Extract durable facts about the user. "
+        "Existing memory JSON: " + json.dumps(current.get("facts", []), ensure_ascii=False) +
+        "\nConversation:\n" + conversation +
+        "\n\nReturn ONLY valid JSON: "
+        '{"updates":[{"key":"...","value":"..."}],"removals":["..."]}'
+        "\nAllowed keys: user_level, current_topic, preferred_language, "
+        "learning_style, recent_mistakes, goals."
+        "\nUpdate only if new value is more specific or contradicts. "
+        'If nothing new: {"updates":[],"removals":[]}.'
+    )
+
+    try:
+        r = requests.post(
+            API_URL,
+            headers={"Authorization": f"Bearer {API_KEY}",
+                     "Content-Type": "application/json"},
+            json={"model": "openai/gpt-6.1-sol",
+                  "messages": [{"role": "user", "content": prompt}],
+                  "temperature": 0, "max_tokens": 500},
+            timeout=60,
+        )
+        r.raise_for_status()
+        text = r.json()["choices"][0]["message"]["content"].strip()
+        text = _re.sub(r"^```[a-zA-Z]*\s*\n?", "", text)
+        text = _re.sub(r"\n?```\s*$", "", text).strip()
+        parsed = json.loads(text)
+        return jsonify({"ok": True, "extracted": parsed})
+    except Exception as e:
+        return jsonify({"ok": False, "error": str(e)}), 500
+
 
 # ═══════════════════════════════════════════════════════════════
 # API: ORCHESTRATOR
@@ -353,6 +506,481 @@ def orch_reset(point_id):
         )
         return jsonify({"status": "reset", "id": point_id})
     return jsonify({"status": "not_found", "id": point_id}), 404
+
+
+# ═══════════════════════════════════════════════════════════════
+# API: CONTENT — manifest + safe generate/regenerate jobs
+# ═══════════════════════════════════════════════════════════════
+def _point_sort_key(point_id: str):
+    try:
+        if point_id.startswith("R."):
+            return (0, int(point_id[2:]))
+        major, minor = point_id.split(".", 1)
+        return (int(major), int(minor))
+    except Exception:
+        return (999, point_id)
+
+
+def _queue_rows() -> list:
+    rows = []
+    if QUEUE.exists():
+        for line in QUEUE.read_text(encoding="utf-8").splitlines():
+            line = line.strip()
+            if not line or line.startswith("#"):
+                continue
+            try:
+                obj = json.loads(line)
+                if obj.get("id"):
+                    rows.append(obj)
+            except Exception:
+                pass
+    return rows
+
+
+def _article_folder(point_id: str) -> Path:
+    return ARTICLES / point_id.replace(".", "_")
+
+
+CURRENT_ARTICLE_SECTIONS = tuple(range(1, 10))
+
+
+def _article_structure(folder: Path) -> dict:
+    """Check an article against the current 9-section prompt structure.
+
+    Metadata-only checks (model / prompt hash / verifier) produced huge
+    false-positive counts: most articles were generated before prompt_version
+    was persisted, and a newer model is not by itself a staleness error.
+    The article body is the reliable signal for whether it is still current.
+    """
+    deep = folder / "deep.md"
+    if not deep.exists():
+        return {
+            "ok": False,
+            "reasons": ["structure_missing"],
+            "missing_sections": list(CURRENT_ARTICLE_SECTIONS),
+            "words": 0,
+            "old_structure": False,
+        }
+    try:
+        text = deep.read_text(encoding="utf-8", errors="replace")
+    except Exception:
+        return {
+            "ok": False,
+            "reasons": ["structure_missing"],
+            "missing_sections": list(CURRENT_ARTICLE_SECTIONS),
+            "words": 0,
+            "old_structure": False,
+        }
+    nums = {int(n) for n in re.findall(r"^##\s+(\d+)\.", text, re.MULTILINE)}
+    missing = [n for n in CURRENT_ARTICLE_SECTIONS if n not in nums]
+    has_why = "## 1. Защо е важно" in text
+    old_structure = ("## Исторически контекст" in text) or (not has_why and not nums)
+    if old_structure:
+        reasons = ["old_structure"]
+    elif missing:
+        reasons = ["missing_sections"]
+    else:
+        reasons = []
+    return {
+        "ok": has_why and not old_structure and not missing,
+        "reasons": reasons,
+        "missing_sections": missing,
+        "words": len(text.split()),
+        "old_structure": old_structure,
+    }
+
+
+def _pinned_current_ids() -> set:
+    """Reviewed articles that stay Current despite model/prompt metadata drift.
+
+    Stored in pipeline/content_pins.json so the decision survives prompt/model
+    bumps and is not overwritten by pipeline runs.
+    """
+    data = load_json(CONTENT_PINS, {})
+    ids = data.get("pinned_current") or []
+    if not isinstance(ids, list):
+        return set()
+    return {str(pid).strip() for pid in ids if str(pid).strip()}
+
+
+def _authoring_roles(cfg: dict) -> dict:
+    """Роли, които dashboard-ът може да подаде като model override."""
+    gen_roles = []
+    for role in ("generator", "escalation"):
+        model = (cfg.get(role) or {}).get("model")
+        if model:
+            gen_roles.append({"role": role, "model": model, "current": role == "generator"})
+    ver_roles = []
+    for role in ("verifier", "verifier_backup"):
+        model = (cfg.get(role) or {}).get("model")
+        if model:
+            ver_roles.append({"role": role, "model": model, "current": role == "verifier"})
+    return {"generator": gen_roles, "verifier": ver_roles}
+
+
+def _resolve_role(cfg: dict, role: str, allowed: tuple, default: str) -> tuple:
+    role = (role or default).strip()
+    if role not in allowed:
+        raise ValueError(f"Неподдържана роля „{role}“ (позволени: {', '.join(allowed)})")
+    model = (cfg.get(role) or {}).get("model")
+    if not model:
+        raise ValueError(f"Ролята „{role}“ няма конфигуриран модел в config.json")
+    return role, model
+
+
+def _content_job_snapshot():
+    with _content_job_lock:
+        if not _content_job:
+            return None
+        return copy.deepcopy(_content_job)
+
+
+def _build_content_manifest() -> dict:
+    cfg = load_json(BASE / "config.json")
+    gen_model = (cfg.get("generator") or {}).get("model") or ""
+    ver_model = (cfg.get("verifier") or {}).get("model") or ""
+    prompt_version = ARTICLE_PROMPT_VERSION or ""
+    state = load_json(STATE)
+    processed = state.get("processed", {}) or {}
+    pinned_ids = _pinned_current_ids()
+
+    by_id = {}
+    for row in _queue_rows():
+        by_id[row["id"]] = row
+    if ARTICLES.exists():
+        for d in ARTICLES.iterdir():
+            if not d.is_dir():
+                continue
+            pid = d.name.replace("_", ".", 1)
+            if pid not in by_id:
+                meta = load_json(d / "metadata.json")
+                by_id[pid] = {"id": pid, "title": meta.get("title") or pid}
+
+    items = []
+    for pid, row in by_id.items():
+        folder = _article_folder(pid)
+        meta = load_json(folder / "metadata.json")
+        has_article = (folder / "article.json").exists() or (folder / "deep.md").exists()
+        entry = processed.get(pid, {}) or {}
+        gen_used = meta.get("generator_model") or entry.get("generator_model")
+        ver_used = meta.get("verifier_model") or entry.get("verifier_model")
+        prompt_used = meta.get("prompt_version") or entry.get("prompt_version")
+
+        drift = []
+        if has_article:
+            if gen_model and gen_used != gen_model:
+                drift.append("model")
+            if prompt_version and prompt_used != prompt_version:
+                drift.append("prompt")
+            if ver_model and ver_used != ver_model:
+                drift.append("verifier")
+
+        structure = _article_structure(folder) if has_article else {
+            "ok": False,
+            "reasons": ["missing"],
+            "missing_sections": list(CURRENT_ARTICLE_SECTIONS),
+            "words": 0,
+            "old_structure": False,
+        }
+        reasons = list(structure["reasons"])
+        if entry.get("status") == "error":
+            reasons.append("error")
+
+        state_status = entry.get("status") or ("done" if has_article else "missing")
+        if not has_article:
+            status = "missing"
+        elif state_status == "error":
+            status = "error"
+        else:
+            status = "done"
+
+        # Outdated means the article body no longer matches the current prompt
+        # structure (e.g. old headings or missing sections). Model / prompt /
+        # verifier drift is reported separately and does not by itself mark an
+        # otherwise current article as outdated. Pins remain an explicit manual
+        # override for reviewed articles.
+        pinned = has_article and pid in pinned_ids
+        if pinned:
+            outdated = False
+            current = status == "done"
+        else:
+            outdated = has_article and not structure["ok"]
+            current = has_article and structure["ok"] and status != "error"
+
+        items.append({
+            "id": pid,
+            "title": meta.get("title") or row.get("title") or pid,
+            "source": row.get("source") or "",
+            "status": status,
+            "missing": not has_article,
+            "outdated": outdated,
+            "current": current,
+            "pinned": pinned,
+            "structure_ok": structure["ok"],
+            "missing_sections": structure["missing_sections"],
+            "structure_words": structure["words"],
+            "metadata_drift": drift,
+            "reasons": reasons,
+            "generator_model": gen_used,
+            "verifier_model": ver_used,
+            "prompt_version": prompt_used,
+            "version": meta.get("version"),
+            "word_count": meta.get("word_count"),
+            "score": entry.get("score"),
+            "verdict": entry.get("verdict"),
+            "attempts": entry.get("attempts"),
+            "generated_at": meta.get("generated_at"),
+            "ts": entry.get("ts"),
+        })
+
+    items.sort(key=lambda it: _point_sort_key(it["id"]))
+    summary = {
+        "total": len(items),
+        "missing": sum(1 for it in items if it["missing"]),
+        "outdated": sum(1 for it in items if it["outdated"]),
+        "current": sum(1 for it in items if it["current"]),
+        "pinned": sum(1 for it in items if it.get("pinned")),
+        "errors": sum(1 for it in items if it["status"] == "error"),
+    }
+    return {
+        "generated_at": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+        "current": {
+            "generator_model": gen_model,
+            "verifier_model": ver_model,
+            "prompt_version": prompt_version,
+        },
+        "roles": _authoring_roles(cfg),
+        "summary": summary,
+        "items": items,
+        "job": _content_job_snapshot(),
+        "orchestrator_running": bool(_pipeline_proc and _pipeline_proc.poll() is None),
+        "daily_budget_usd": cfg.get("daily_budget_usd"),
+        "budget": state.get("budget", {}),
+    }
+
+
+def _content_job_worker(job_id: str, args: list) -> None:
+    global _content_job, _content_proc
+    proc = None
+    summary = None
+    budget_stopped = False
+    cancelled = False
+    rc = None
+    error_text = None
+    try:
+        env = os.environ.copy()
+        env["PYTHONIOENCODING"] = "utf-8"
+        env["PYTHONUTF8"] = "1"
+        flags = 0
+        if sys.platform == "win32":
+            flags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+        proc = subprocess.Popen(
+            args,
+            cwd=str(BASE),
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            bufsize=1,
+            env=env,
+            creationflags=flags,
+        )
+        with _content_job_lock:
+            _content_proc = proc
+            if _content_job and _content_job.get("id") == job_id:
+                cancelled = bool(_content_job.get("cancel_requested"))
+        if cancelled:
+            try:
+                proc.terminate()
+            except Exception:
+                pass
+
+        for raw_line in iter(proc.stdout.readline, ""):
+            line = raw_line.rstrip("\r\n")
+            if not line:
+                continue
+            with _content_job_lock:
+                job = _content_job
+                if job and job.get("id") == job_id:
+                    job["log"].append(line)
+                    if len(job["log"]) > 160:
+                        job["log"] = job["log"][-160:]
+                    m = re.search(r"▶\s*Регенерирам\s+([^\s…]+)", line)
+                    if m:
+                        job["current"] = m.group(1)
+                        job["current_index"] = min(job["total"], job["current_index"] + 1)
+                    m = re.search(r"Готово:\s*(\d+)\s*/\s*(\d+)", line)
+                    if m:
+                        summary = {"processed": int(m.group(1)), "total": int(m.group(2))}
+                        job["summary"] = summary
+                    if "Budget exhausted" in line:
+                        budget_stopped = True
+            if not cancelled and "Budget exhausted" in line:
+                budget_stopped = True
+
+        rc = proc.wait()
+    except Exception as e:
+        error_text = str(e)
+        rc = -1
+    finally:
+        with _content_job_lock:
+            job = _content_job
+            if job and job.get("id") == job_id:
+                cancelled = cancelled or bool(job.get("cancel_requested"))
+                if cancelled:
+                    status = "cancelled"
+                elif rc not in (0, None):
+                    status = "failed"
+                elif budget_stopped:
+                    status = "partial"
+                elif summary and summary.get("processed", 0) < summary.get("total", 1):
+                    status = "partial"
+                else:
+                    status = "done"
+                job["status"] = status
+                job["finished_at"] = time.time()
+                job["returncode"] = rc
+                job["current"] = None
+                if error_text:
+                    job["error"] = error_text
+                    job["log"].append(f"[dashboard] {error_text}")
+                elif rc not in (0, None):
+                    job["error"] = f"pipeline.py завърши с код {rc}"
+                _content_proc = None
+        if proc and proc.poll() is None:
+            try:
+                proc.kill()
+            except Exception:
+                pass
+
+
+def _start_content_job(ids: list, gen_role, ver_role) -> tuple:
+    """Връща (job_snapshot, http_status)."""
+    global _content_job
+    cfg = load_json(BASE / "config.json")
+    try:
+        gen_role, gen_model = _resolve_role(cfg, gen_role, ("generator", "escalation"), "generator")
+        ver_role, ver_model = _resolve_role(cfg, ver_role, ("verifier", "verifier_backup"), "verifier")
+    except ValueError as e:
+        return {"error": str(e)}, 400
+
+    with _pipeline_lock:
+        if _pipeline_proc and _pipeline_proc.poll() is None:
+            return {"error": "Основният pipeline работи. Спри го първо, за да не пишат два процеса едновременно."}, 409
+
+    with _content_job_lock:
+        if _content_job and _content_job.get("status") == "running":
+            return {"error": "Вече има стартирана задача за генериране."}, 409
+        job_id = f"{int(time.time() * 1000)}"
+        _content_job = {
+            "id": job_id,
+            "status": "running",
+            "ids": ids,
+            "total": len(ids),
+            "current": None,
+            "current_index": 0,
+            "completed": 0,
+            "started_at": time.time(),
+            "finished_at": None,
+            "returncode": None,
+            "generator_role": gen_role,
+            "generator_model": gen_model,
+            "verifier_role": ver_role,
+            "verifier_model": ver_model,
+            "prompt_version": ARTICLE_PROMPT_VERSION,
+            "log": [],
+            "summary": None,
+            "error": None,
+            "cancel_requested": False,
+        }
+
+    args = [
+        sys.executable, "-u", "pipeline.py",
+        "--regen-point", ",".join(ids),
+        "--gen-model", gen_model,
+        "--verify-model", ver_model,
+    ]
+    try:
+        t = threading.Thread(
+            target=_content_job_worker,
+            args=(job_id, args),
+            daemon=True,
+            name="content_job",
+        )
+        t.start()
+    except Exception as e:
+        with _content_job_lock:
+            if _content_job and _content_job.get("id") == job_id:
+                _content_job["status"] = "failed"
+                _content_job["error"] = f"Не мога да стартирам задачата: {e}"
+                _content_job["finished_at"] = time.time()
+        return {"error": str(e)}, 500
+    return {"job": _content_job_snapshot()}, 200
+
+
+@app.route("/api/content/manifest")
+def api_content_manifest():
+    return jsonify(_build_content_manifest())
+
+
+@app.route("/api/content/job")
+def api_content_job():
+    return jsonify({"job": _content_job_snapshot()})
+
+
+@app.route("/api/content/generate", methods=["POST"])
+def api_content_generate():
+    data = request.get_json(silent=True) or {}
+    ids = data.get("ids") or []
+    if isinstance(ids, str):
+        ids = [ids]
+    if not isinstance(ids, list):
+        return jsonify({"error": "ids трябва да е списък"}), 400
+    clean = []
+    seen = set()
+    for pid in ids:
+        pid = str(pid).strip()
+        if pid and pid not in seen:
+            seen.add(pid)
+            clean.append(pid)
+    if not clean:
+        return jsonify({"error": "Няма избрани точки"}), 400
+    if len(clean) > 500:
+        return jsonify({"error": "Твърде много точки за една задача (макс. 500)"}), 400
+
+    known = {row["id"] for row in _queue_rows()}
+    unknown = [pid for pid in clean if pid not in known]
+    if unknown:
+        return jsonify({
+            "error": "Някои точки не са в queue.jsonl и не могат да се генерират.",
+            "unknown_ids": unknown[:30],
+        }), 400
+
+    payload, code = _start_content_job(
+        clean,
+        data.get("gen_role"),
+        data.get("verify_role"),
+    )
+    return jsonify(payload), code
+
+
+@app.route("/api/content/cancel", methods=["POST"])
+def api_content_cancel():
+    with _content_job_lock:
+        if not _content_job or _content_job.get("status") != "running":
+            return jsonify({"error": "Няма активна задача."}), 400
+        _content_job["cancel_requested"] = True
+        proc = _content_proc
+    if proc and proc.poll() is None:
+        try:
+            proc.terminate()
+        except Exception:
+            try:
+                proc.kill()
+            except Exception:
+                pass
+    return jsonify({"job": _content_job_snapshot()})
 
 
 # ═══════════════════════════════════════════════════════════════

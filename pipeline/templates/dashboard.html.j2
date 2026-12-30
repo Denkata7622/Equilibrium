@@ -755,6 +755,105 @@ a { color: inherit; text-decoration: none; }
 *::-webkit-scrollbar-thumb { background: var(--border-2); border-radius: 4px; }
 *::-webkit-scrollbar-thumb:hover { background: var(--text-4); }
 
+/* CONTENT AUTHORING */
+.verdict-pill.missing { background: var(--info-soft); color: var(--info); }
+.verdict-pill.outdated { background: var(--warn-soft); color: var(--warn); }
+.verdict-pill.current { background: var(--accent-soft); color: var(--accent); }
+.verdict-pill.cancelled, .verdict-pill.partial { background: var(--warn-soft); color: var(--warn); }
+.content-health-card { border-color: var(--border-2); }
+.content-health-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.content-health-stat {
+  padding: 10px 12px; background: var(--surface-2); border: 1px solid var(--border);
+  border-radius: 5px; min-width: 0;
+}
+.content-health-stat .n {
+  font-family: 'JetBrains Mono', monospace; font-size: 24px; font-weight: 600;
+  line-height: 1.1; color: var(--text);
+}
+.content-health-stat .l { margin-top: 3px; color: var(--text-3); font-size: 10.5px; }
+.content-health-stat.missing .n { color: var(--info); }
+.content-health-stat.outdated .n { color: var(--warn); }
+.content-health-stat.current .n { color: var(--accent); }
+.content-health-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 11px; }
+.content-health-actions .hint { color: var(--text-3); font-size: 10.5px; }
+.content-settings {
+  display: flex; align-items: flex-end; gap: 12px; flex-wrap: wrap;
+  padding: 12px 14px;
+}
+.content-field { display: flex; flex-direction: column; gap: 4px; min-width: 190px; }
+.content-field label {
+  color: var(--text-3); font-size: 9.5px; text-transform: uppercase;
+  letter-spacing: 0.6px; font-weight: 600;
+}
+.content-field select, .content-field input {
+  height: 30px; background: var(--surface-2); border: 1px solid var(--border-2);
+  color: var(--text-2); border-radius: 4px; padding: 0 8px; font-size: 11.5px;
+  outline: none; max-width: 300px;
+}
+.content-field select:focus, .content-field input:focus { border-color: var(--info); }
+.content-current {
+  font-family: 'JetBrains Mono', monospace; font-size: 10px; color: var(--text-4);
+  padding-bottom: 8px; white-space: nowrap;
+}
+.content-job {
+  margin-top: 10px; padding: 11px 13px; border: 1px solid var(--border);
+  background: var(--surface-2); border-radius: 5px;
+}
+.content-job-head {
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  font-size: 11.5px; margin-bottom: 7px;
+}
+.content-job-head svg { width: 14px; height: 14px; color: var(--info); }
+.content-job-head .job-state { font-weight: 600; color: var(--text-2); }
+.content-job-head .job-meta { color: var(--text-3); font-family: 'JetBrains Mono', monospace; font-size: 10px; }
+.content-job-bar { height: 5px; background: var(--surface-3); border-radius: 3px; overflow: hidden; }
+.content-job-bar > i { display: block; height: 100%; background: var(--info); border-radius: 3px; transition: width 0.35s ease; }
+.content-job-log {
+  margin-top: 8px; padding: 7px 9px; max-height: 110px; overflow: auto;
+  background: #06070a; border: 1px solid var(--border); border-radius: 4px;
+  color: var(--text-3); font: 10px/1.45 'JetBrains Mono', monospace; white-space: pre-wrap;
+  word-break: break-word;
+}
+.content-table-wrap { max-height: calc(100vh - 390px); overflow: auto; }
+.content-table th.center, .content-table td.center { text-align: center; }
+.content-table td.content-id { font-family: 'JetBrains Mono', monospace; color: var(--text); white-space: nowrap; }
+.content-table td.content-title { max-width: 280px; }
+.content-table td.content-title .t {
+  color: var(--text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  max-width: 280px; display: block;
+}
+.content-table td.content-title .src { color: var(--text-4); font-size: 10px; margin-top: 2px; }
+.content-table input[type=checkbox] { accent-color: var(--accent); width: 14px; height: 14px; cursor: pointer; }
+.content-reasons { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 4px; }
+.content-reason {
+  display: inline-block; padding: 1px 5px; border-radius: 3px;
+  background: var(--surface-3); color: var(--text-3); font-size: 9.5px;
+  font-family: 'JetBrains Mono', monospace;
+}
+.content-reason.model { background: var(--warn-soft); color: var(--warn); }
+.content-reason.prompt { background: var(--purple-soft); color: var(--purple); }
+.content-reason.verifier { background: var(--info-soft); color: var(--info); }
+.content-reason.error { background: var(--danger-soft); color: var(--danger); }
+.content-reason.pinned { background: var(--accent-soft); color: var(--accent); }
+.content-reason.old_structure, .content-reason.missing_sections,
+.content-reason.structure_missing { background: var(--warn-soft); color: var(--warn); }
+.content-reason.legacy_metadata { background: var(--surface-3); color: var(--text-3); }
+.content-meta-line {
+  display: flex; gap: 6px; align-items: baseline; margin: 2px 0;
+  font-family: 'JetBrains Mono', monospace; font-size: 10px; color: var(--text-3);
+}
+.content-meta-line b { color: var(--text-2); font-weight: 500; }
+.content-meta-line .old { color: var(--text-4); }
+.content-meta-line .arrow { color: var(--text-4); }
+.content-meta-line .new { color: var(--accent); }
+.content-empty { padding: 34px 16px; text-align: center; color: var(--text-3); font-size: 12px; }
+.content-empty svg { width: 26px; height: 26px; display: block; margin: 0 auto 8px; opacity: .35; }
+.content-bulk {
+  display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+  padding: 8px 0 2px;
+}
+.content-bulk .sel-info { margin-left: auto; color: var(--text-3); font-size: 10.5px; font-family: 'JetBrains Mono', monospace; }
+
 /* RESPONSIVE */
 @media (max-width: 1200px) {
   .g3 { grid-template-columns: 1fr 1fr; }
@@ -774,6 +873,10 @@ a { color: inherit; text-decoration: none; }
   .main { padding: 12px; }
   .actions-grid { grid-template-columns: 1fr; }
   .filter-bar .input { width: 100%; }
+  .content-health-grid { grid-template-columns: repeat(2, 1fr); }
+  .content-field { min-width: 100%; }
+  .content-field select, .content-field input { max-width: none; width: 100%; }
+  .content-table-wrap { max-height: none; }
 }
 </style>
 </head>
@@ -787,6 +890,7 @@ a { color: inherit; text-decoration: none; }
 
   <nav class="tabs" role="tablist">
     <button class="tab active" data-tab="overview"><i data-lucide="layout-dashboard"></i><span class="tab-label">Overview</span></button>
+    <button class="tab" data-tab="content"><i data-lucide="wand-sparkles"></i><span class="tab-label">Content</span><span class="tab-badge" id="tabContentBadge">—</span></button>
     <button class="tab" data-tab="extraction"><i data-lucide="layers"></i><span class="tab-label">Extraction</span><span class="tab-badge" id="tabExtractionBadge">—</span></button>
     <button class="tab" data-tab="articles"><i data-lucide="file-text"></i><span class="tab-label">Articles</span><span class="tab-badge" id="tabArticlesBadge">—</span></button>
     <button class="tab" data-tab="costs"><i data-lucide="dollar-sign"></i><span class="tab-label">Costs</span></button>
@@ -849,6 +953,26 @@ a { color: inherit; text-decoration: none; }
 
     <div id="extractionPulse"></div>
 
+    <div class="card mb12 content-health-card">
+      <div class="card-h">
+        <i data-lucide="wand-sparkles"></i>
+        <span class="card-title">Content Health</span>
+        <span class="card-badge" id="contentHealthBadge">—</span>
+      </div>
+      <div class="card-body">
+        <div class="content-health-grid">
+          <div class="content-health-stat missing"><div class="n" id="healthMissing">—</div><div class="l">Not generated yet</div></div>
+          <div class="content-health-stat outdated"><div class="n" id="healthOutdated">—</div><div class="l">Old / incomplete structure</div></div>
+          <div class="content-health-stat current"><div class="n" id="healthCurrent">—</div><div class="l">Matches current structure</div></div>
+          <div class="content-health-stat"><div class="n" id="healthErrors">—</div><div class="l">Errors</div></div>
+        </div>
+        <div class="content-health-actions">
+          <button class="btn sm primary" onclick="switchTab('content')"><i data-lucide="arrow-right"></i> Open Content</button>
+          <span class="hint" id="healthHint">Status is based on the current 9-section article structure.</span>
+        </div>
+      </div>
+    </div>
+
     <div class="grid g2 mb12">
       <div class="card">
         <div class="card-h">
@@ -902,6 +1026,105 @@ a { color: inherit; text-decoration: none; }
             <tbody><tr><td colspan="3" class="empty"><i data-lucide="list"></i>Queue empty</td></tr></tbody>
           </table>
         </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CONTENT -->
+  <section class="tab-panel" id="tab-content">
+    <div class="action-bar">
+      <span class="label">Content</span>
+      <button class="btn sm" onclick="reloadContent(this)"><i data-lucide="refresh-cw"></i> Refresh</button>
+      <span class="divider"></span>
+      <button class="btn sm primary" id="contentGenMissingBtn" onclick="generateMissingContent(this)">
+        <i data-lucide="sparkles"></i> Generate missing
+      </button>
+      <button class="btn sm warn" id="contentRegenOutdatedBtn" onclick="regenerateOutdatedContent(this)">
+        <i data-lucide="refresh-ccw"></i> Regenerate outdated
+      </button>
+      <button class="btn sm info" id="contentGenSelectedBtn" onclick="generateSelectedContent(this)" disabled>
+        <i data-lucide="play"></i> <span id="contentGenSelectedLabel">Generate selected</span>
+      </button>
+      <button class="btn sm danger" id="contentCancelBtn" onclick="cancelContentJob(this)" disabled>
+        <i data-lucide="square"></i> Stop job
+      </button>
+      <span class="spacer"></span>
+      <span class="mono" style="font-size:10.5px;color:var(--text-3)" id="contentUpdated">—</span>
+    </div>
+
+    <div class="kpis k4">
+      <div class="kpi">
+        <div class="kpi-h"><i data-lucide="circle-dashed"></i>Not Generated</div>
+        <div class="kpi-v" id="cMissing" style="color:var(--info)">—</div>
+        <div class="kpi-s" id="cMissingSub">missing articles</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-h"><i data-lucide="history"></i>Outdated</div>
+        <div class="kpi-v warn" id="cOutdated">—</div>
+        <div class="kpi-s" id="cOutdatedSub">old or incomplete structure</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-h"><i data-lucide="check-circle-2"></i>Up to Date</div>
+        <div class="kpi-v accent" id="cCurrent">—</div>
+        <div class="kpi-s" id="cCurrentSub">matches current structure</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-h"><i data-lucide="alert-triangle"></i>Errors</div>
+        <div class="kpi-v danger" id="cErrors">—</div>
+        <div class="kpi-s" id="cErrorsSub">needs attention</div>
+      </div>
+    </div>
+
+    <div class="card mb12">
+      <div class="card-h">
+        <i data-lucide="cpu"></i>
+        <span class="card-title">Generation Target</span>
+        <span class="card-badge" id="contentCurrentPromptBadge">—</span>
+      </div>
+      <div class="card-body" style="padding:0">
+        <div class="content-settings">
+          <div class="content-field">
+            <label for="contentGenRole">Generator model</label>
+            <select id="contentGenRole"></select>
+          </div>
+          <div class="content-field">
+            <label for="contentVerRole">Verifier model</label>
+            <select id="contentVerRole"></select>
+          </div>
+          <div class="content-current" id="contentCurrentConfig">—</div>
+        </div>
+        <div id="contentJob" class="content-job hide"></div>
+      </div>
+    </div>
+
+    <div class="filter-bar">
+      <input type="text" class="input" id="contentSearch" placeholder="Search by ID or title…" style="flex:1;max-width:320px">
+      <div class="chips" id="contentChips">
+        <button class="chip active" data-content-filter="all">All <span class="chip-count" data-content-count="all">0</span></button>
+        <button class="chip" data-content-filter="missing">Missing <span class="chip-count" data-content-count="missing">0</span></button>
+        <button class="chip" data-content-filter="outdated">Outdated <span class="chip-count" data-content-count="outdated">0</span></button>
+        <button class="chip" data-content-filter="current">Current <span class="chip-count" data-content-count="current">0</span></button>
+        <button class="chip" data-content-filter="error">Errors <span class="chip-count" data-content-count="error">0</span></button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-body flush content-table-wrap">
+        <table class="tbl content-table" id="contentTable">
+          <thead>
+            <tr>
+              <th style="width:34px" class="center"><input type="checkbox" id="contentSelectAll" title="Select all filtered"></th>
+              <th>ID</th>
+              <th>Title</th>
+              <th>Status</th>
+              <th>Generated with</th>
+              <th style="text-align:right">Version</th>
+              <th style="text-align:right">Score</th>
+              <th style="text-align:right">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="contentBody"><tr><td colspan="8" class="empty"><i data-lucide="file-text"></i>Loading…</td></tr></tbody>
+        </table>
       </div>
     </div>
   </section>
@@ -1799,6 +2022,13 @@ const S = {
   artSearch: '',
   artVerdict: 'all',
   artSort: { key: 'ts', desc: true },
+  // content authoring
+  content: null,
+  contentLoaded: false,
+  contentFilter: 'all',
+  contentSearch: '',
+  contentSelected: new Set(),
+  contentJobRunning: false,
   // logs
   logSearch: '',
   logLevel: 'all',
@@ -1864,7 +2094,7 @@ function saveFilters() {
 // ═══════════════════════════════════════════════════════════════
 // TAB SWITCHING
 // ═══════════════════════════════════════════════════════════════
-const TAB_ORDER = ['overview', 'extraction', 'articles', 'costs', 'provider', 'logs', 'tools'];
+const TAB_ORDER = ['overview', 'content', 'extraction', 'articles', 'costs', 'provider', 'logs', 'tools'];
 
 function switchTab(tabName) {
   document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
@@ -1875,6 +2105,10 @@ function switchTab(tabName) {
   if (panel) panel.classList.add('active');
 
   // Auto-trigger data loads on tab open
+  if (tabName === 'content') {
+    if (!S.contentLoaded) fetchContentManifest().then(renderContentTab);
+    else renderContentTab();
+  }
   if (tabName === 'articles' && !S.articles.length) fetchArticles().then(renderArticlesTab);
   if (tabName === 'extraction') {
     if (!S.chunkerStats && !S.chunkerStatsAt) {
@@ -1972,6 +2206,47 @@ async function fetchOrch() {
 async function fetchArticles() {
   try { S.articles = await fetchJSON('/api/articles'); S.lastFetch.articles = Date.now(); }
   catch (e) { if (e.name !== 'AbortError') console.error('articles', e); }
+}
+async function fetchContentManifest() {
+  try {
+    const d = await fetchJSON('/api/content/manifest');
+    S.content = d;
+    S.contentLoaded = true;
+    S.lastFetch.content = Date.now();
+    const valid = new Set((d.items || []).map(it => it.id));
+    for (const id of Array.from(S.contentSelected)) {
+      if (!valid.has(id)) S.contentSelected.delete(id);
+    }
+    S.contentJobRunning = !!(d.job && d.job.status === 'running');
+    renderContentHealth();
+    if (document.querySelector('.tab.active')?.dataset.tab === 'content') {
+      renderContentTab();
+    }
+  } catch (e) {
+    if (e.name !== 'AbortError') console.error('content manifest', e);
+  }
+}
+async function fetchContentJob() {
+  try {
+    const d = await fetchJSON('/api/content/job');
+    const prev = S.content && S.content.job;
+    const wasRunning = !!(prev && prev.status === 'running');
+    const now = d.job || null;
+    if (!S.content) {
+      if (now) await fetchContentManifest();
+      return;
+    }
+    S.content.job = now;
+    S.contentJobRunning = !!(now && now.status === 'running');
+    if (wasRunning && (!now || now.status !== 'running')) {
+      await fetchContentManifest();
+    } else if (document.querySelector('.tab.active')?.dataset.tab === 'content') {
+      renderContentJob();
+      updateContentButtons();
+    }
+  } catch (e) {
+    if (e.name !== 'AbortError') console.error('content job', e);
+  }
 }
 async function fetchLog(sourceOverride = null) {
   const src = sourceOverride || S.logSource || 'chunker';
@@ -2576,6 +2851,7 @@ function renderArticlesTab() {
       <td>
         <div class="row-actions">
           <a class="row-action primary" href="/article/${esc(a.id)}" target="_blank" title="Open"><i data-lucide="arrow-up-right"></i></a>
+          <button class="row-action" title="Regenerate with current model/prompt" onclick="regenerateArticleRow('${esc(a.id)}', this)"><i data-lucide="sparkles"></i></button>
           <button class="row-action" title="Verify" onclick="quickVerify('${esc(a.id)}', this)"><i data-lucide="shield-check"></i></button>
           <button class="row-action danger" title="Reset" onclick="quickReset('${esc(a.id)}', this)"><i data-lucide="rotate-ccw"></i></button>
         </div>
@@ -2583,6 +2859,347 @@ function renderArticlesTab() {
     </tr>`;
   }).join('');
   icons();
+}
+
+// ═══════════════════════════════════════════════════════════════
+// CONTENT — generate missing / regenerate outdated
+// ═══════════════════════════════════════════════════════════════
+function shortModelName(s) {
+  const raw = String(s || '').trim();
+  if (!raw) return '—';
+  return raw.includes('/') ? raw.split('/').pop() : raw;
+}
+
+function contentFilteredItems() {
+  const d = S.content;
+  if (!d) return [];
+  const q = (S.contentSearch || '').toLowerCase().trim();
+  return (d.items || []).filter(it => {
+    if (S.contentFilter === 'missing' && !it.missing) return false;
+    if (S.contentFilter === 'outdated' && !it.outdated) return false;
+    if (S.contentFilter === 'current' && !it.current) return false;
+    if (S.contentFilter === 'error' && it.status !== 'error') return false;
+    if (q) {
+      const hay = ((it.id || '') + ' ' + (it.title || '') + ' ' + (it.source || '')).toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
+}
+
+function renderContentHealth() {
+  const d = S.content;
+  if (!d) return;
+  const s = d.summary || {};
+  const set = (id, v) => { const el = $(id); if (el) el.textContent = v; };
+  set('healthMissing', s.missing ?? '—');
+  set('healthOutdated', s.outdated ?? '—');
+  set('healthCurrent', s.current ?? '—');
+  set('healthErrors', s.errors ?? '—');
+  set('contentHealthBadge', `${s.total ?? 0} points`);
+
+  const badge = $('tabContentBadge');
+  if (badge) {
+    const n = (s.missing || 0) + (s.outdated || 0);
+    badge.textContent = n || (s.total ? 'OK' : '—');
+    badge.className = 'tab-badge ' + (n ? 'warn' : (s.total ? 'accent' : ''));
+  }
+  const hint = $('healthHint');
+  if (hint) {
+    const cur = d.current || {};
+    hint.textContent = `Current config: ${shortModelName(cur.generator_model)} · verifier ${shortModelName(cur.verifier_model)} · prompt ${cur.prompt_version || '—'} · status = article structure`;
+  }
+}
+
+function fillContentRoleSelect(select, roles) {
+  if (!select) return;
+  const prev = select.value;
+  const list = roles || [];
+  select.innerHTML = list.map(r =>
+    `<option value="${esc(r.role)}">${esc(shortModelName(r.model))}${r.current ? ' · current' : ''} (${esc(r.role)})</option>`
+  ).join('');
+  if (prev && Array.from(select.options).some(o => o.value === prev)) {
+    select.value = prev;
+  } else {
+    const cur = list.find(r => r.current) || list[0];
+    select.value = cur ? cur.role : '';
+  }
+}
+
+function renderContentTab() {
+  const d = S.content;
+  if (!d) return;
+  const s = d.summary || {};
+  const items = d.items || [];
+  const set = (id, v) => { const el = $(id); if (el) el.textContent = v; };
+  set('cMissing', s.missing ?? '—');
+  set('cOutdated', s.outdated ?? '—');
+  set('cCurrent', s.current ?? '—');
+  set('cErrors', s.errors ?? '—');
+  set('contentUpdated', S.lastFetch.content ? fmtTs(S.lastFetch.content) : '—');
+  set('contentCurrentPromptBadge', 'prompt ' + (d.current?.prompt_version || '—'));
+
+  const counts = {
+    all: s.total ?? items.length,
+    missing: s.missing ?? 0,
+    outdated: s.outdated ?? 0,
+    current: s.current ?? 0,
+    error: s.errors ?? 0,
+  };
+  document.querySelectorAll('[data-content-count]').forEach(el => {
+    el.textContent = counts[el.dataset.contentCount] ?? 0;
+  });
+
+  fillContentRoleSelect($('contentGenRole'), d.roles?.generator);
+  fillContentRoleSelect($('contentVerRole'), d.roles?.verifier);
+
+  const cur = d.current || {};
+  set('contentCurrentConfig',
+    `Config now: generator ${cur.generator_model || '—'} · verifier ${cur.verifier_model || '—'} · prompt ${cur.prompt_version || '—'}`);
+
+  const filtered = contentFilteredItems();
+  const body = $('contentBody');
+  if (!filtered.length) {
+    body.innerHTML = `<tr><td colspan="8" class="content-empty"><i data-lucide="file-text"></i>No matching content</td></tr>`;
+    icons();
+  } else {
+    body.innerHTML = filtered.map(it => {
+      const selected = S.contentSelected.has(it.id);
+      let pill = 'current', pillText = 'Current';
+      if (it.missing) { pill = 'missing'; pillText = 'Missing'; }
+      else if (it.status === 'error') { pill = 'error'; pillText = 'Error'; }
+      else if (it.outdated) { pill = 'outdated'; pillText = 'Outdated'; }
+
+      const map = {
+        model: 'old model', prompt: 'old prompt', verifier: 'old verifier',
+        error: 'error', missing: 'no article', pinned: 'reviewed',
+        old_structure: 'old structure', missing_sections: 'missing sections',
+        structure_missing: 'structure unavailable', legacy_metadata: 'legacy metadata',
+      };
+      let reasonKeys = [];
+      if (it.pinned) {
+        // Pinned = reviewer accepted the article as-is.
+        reasonKeys = it.status === 'error' ? ['pinned', 'error'] : ['pinned'];
+      } else if (it.outdated) {
+        reasonKeys = (it.reasons || []).filter(r => r !== 'missing');
+      } else if (it.current && (it.metadata_drift || []).length) {
+        // Older model/prompt metadata is informational, not a staleness error.
+        reasonKeys = ['legacy_metadata'];
+      } else {
+        reasonKeys = (it.reasons || []).filter(r => r === 'error');
+      }
+      const reasons = reasonKeys
+        .map(r => {
+          let label = map[r] || r;
+          if (r === 'missing_sections' && (it.missing_sections || []).length) {
+            label = `missing sections ${it.missing_sections.join(', ')}`;
+          }
+          return `<span class="content-reason ${esc(r)}">${esc(label)}</span>`;
+        })
+        .join('');
+
+      const metaLine = (label, used, current, legacyLabel) => {
+        const usedText = used || legacyLabel || '—';
+        // Show the old → new comparison only when the article is actually
+        // outdated. Current rows keep their real generation metadata visible
+        // without implying a stale model/prompt.
+        if (!it.missing && it.outdated && !it.pinned && current && used !== current) {
+          return `<div class="content-meta-line" title="${esc(label)}: ${esc(usedText)} → ${esc(current)}">
+            <span>${esc(label)}</span>
+            <span class="old">${esc(shortModelName(usedText))}</span>
+            <span class="arrow">→</span>
+            <span class="new">${esc(shortModelName(current))}</span>
+          </div>`;
+        }
+        return `<div class="content-meta-line" title="${esc(label)}: ${esc(usedText)}">
+          <span>${esc(label)}</span><b>${esc(shortModelName(usedText))}</b>
+        </div>`;
+      };
+
+      const meta = it.missing
+        ? '<div class="content-meta-line"><span>not generated yet</span></div>'
+        : [
+            metaLine('gen', it.generator_model, cur.generator_model),
+            metaLine('prompt', it.prompt_version, cur.prompt_version, 'legacy'),
+            metaLine('verifier', it.verifier_model, cur.verifier_model),
+          ].join('');
+
+      const score = it.score == null ? '—' : it.score;
+      const version = it.version ? 'v' + it.version : '—';
+      return `<tr data-content-row="${esc(it.id)}">
+        <td class="center"><input type="checkbox" data-content-select="${esc(it.id)}" ${selected ? 'checked' : ''}></td>
+        <td class="content-id">${esc(it.id)}</td>
+        <td class="content-title">
+          <span class="t" title="${esc(it.title || '')}">${esc(it.title || '—')}</span>
+          <span class="src">${esc(it.source || '')}</span>
+        </td>
+        <td>
+          <span class="verdict-pill ${esc(pill)}">${pillText}</span>
+          ${reasons ? `<div class="content-reasons">${reasons}</div>` : ''}
+        </td>
+        <td>${meta}</td>
+        <td class="mono" style="text-align:right">${version}</td>
+        <td style="text-align:right">${score}</td>
+        <td>
+          <div class="row-actions">
+            ${it.missing ? '' : `<a class="row-action" href="/article/${esc(it.id)}" target="_blank" title="Open article"><i data-lucide="arrow-up-right"></i></a>`}
+            <button class="row-action primary" title="${it.missing ? 'Generate' : 'Regenerate with current model/prompt'}"
+                    onclick="generateOneContent('${esc(it.id)}', this)"><i data-lucide="sparkles"></i></button>
+          </div>
+        </td>
+      </tr>`;
+    }).join('');
+    icons();
+  }
+
+  const selectAll = $('contentSelectAll');
+  if (selectAll) {
+    const chosen = filtered.filter(it => S.contentSelected.has(it.id)).length;
+    selectAll.checked = filtered.length > 0 && chosen === filtered.length;
+    selectAll.indeterminate = chosen > 0 && chosen < filtered.length;
+    selectAll.disabled = !filtered.length;
+  }
+
+  const label = $('contentGenSelectedLabel');
+  if (label) label.textContent = S.contentSelected.size
+    ? `Generate selected (${S.contentSelected.size})`
+    : 'Generate selected';
+  renderContentJob();
+  updateContentButtons();
+}
+
+function renderContentJob() {
+  const holder = $('contentJob');
+  if (!holder) return;
+  const job = S.content && S.content.job;
+  if (!job) {
+    holder.classList.add('hide');
+    updateContentButtons();
+    return;
+  }
+  holder.classList.remove('hide');
+  const running = job.status === 'running';
+  const stateLabel = {
+    running: 'Running', done: 'Completed', failed: 'Failed',
+    partial: 'Partially completed', cancelled: 'Cancelled',
+  }[job.status] || job.status;
+  const done = job.summary ? job.summary.processed : (running ? Math.max(0, (job.current_index || 0) - 1) : (job.total || 0));
+  const total = job.summary ? job.summary.total : (job.total || 0);
+  const pct = total ? Math.max(0, Math.min(100, Math.round(done / total * 100))) : 100;
+  const current = job.current ? ` · ${job.current}` : '';
+  const times = job.started_at ? new Date(job.started_at * 1000).toLocaleTimeString('bg-BG') : '—';
+  const tail = (job.log || []).slice(-12).join('\n');
+  holder.innerHTML = `
+    <div class="content-job-head">
+      <i data-lucide="${running ? 'loader-2' : (job.status === 'done' ? 'check-circle-2' : 'alert-triangle')}"></i>
+      <span class="job-state">${esc(stateLabel)}</span>
+      <span class="job-meta">${done}/${total}${esc(current)} · started ${esc(times)}</span>
+      <span class="job-meta">gen: ${esc(shortModelName(job.generator_model))} · verifier: ${esc(shortModelName(job.verifier_model))}</span>
+    </div>
+    <div class="content-job-bar"><i style="width:${pct}%"></i></div>
+    ${tail ? `<div class="content-job-log">${esc(tail)}</div>` : ''}
+  `;
+  icons();
+  updateContentButtons();
+}
+
+function updateContentButtons() {
+  const d = S.content;
+  const running = !!(d && d.job && d.job.status === 'running');
+  const blocked = running || !!(d && d.orchestrator_running);
+  const s = (d && d.summary) || {};
+  const setDisabled = (id, v) => { const el = $(id); if (el) el.disabled = v; };
+  setDisabled('contentGenMissingBtn', blocked || !s.missing);
+  setDisabled('contentRegenOutdatedBtn', blocked || !s.outdated);
+  setDisabled('contentGenSelectedBtn', blocked || !S.contentSelected.size);
+  setDisabled('contentCancelBtn', !running);
+}
+
+async function startContentJob(ids, label) {
+  if (!ids || !ids.length) {
+    toast('Nothing selected', 'Pick at least one point', true);
+    return;
+  }
+  if (S.content?.job?.status === 'running') {
+    toast('Job already running', 'Wait for it to finish or stop it first', true);
+    return;
+  }
+  const genRole = $('contentGenRole')?.value || 'generator';
+  const verRole = $('contentVerRole')?.value || 'verifier';
+  try {
+    const r = await fetch('/api/content/generate', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ids, gen_role: genRole, verify_role: verRole }),
+    });
+    const data = await r.json().catch(() => ({}));
+    if (!r.ok) {
+      toast('Cannot start generation', data.error || `HTTP ${r.status}`, true);
+      return;
+    }
+    if (S.content) S.content.job = data.job || S.content.job;
+    S.contentJobRunning = true;
+    renderContentJob();
+    updateContentButtons();
+    toast('Generation started', `${label}: ${ids.length} point(s)`);
+  } catch (e) {
+    toast('Network error', e.message, true);
+  }
+}
+
+async function reloadContent(btn) {
+  await withLoading(btn, 'Loading', async () => {
+    await fetchContentManifest();
+    renderContentTab();
+    toast('Content refreshed', `${S.content?.items?.length || 0} points`);
+  });
+}
+
+async function generateMissingContent(btn) {
+  const items = (S.content?.items || []).filter(it => it.missing);
+  if (!items.length) { toast('Nothing missing', 'All points have an article'); return; }
+  if (!confirm(`Generate ${items.length} missing article(s) with the selected models?\n\nThis uses the daily budget.`)) return;
+  await startContentJob(items.map(it => it.id), 'Missing');
+}
+
+async function regenerateOutdatedContent(btn) {
+  const items = (S.content?.items || []).filter(it => it.outdated);
+  if (!items.length) { toast('Nothing outdated', 'Everything matches current config'); return; }
+  if (!confirm(`Regenerate ${items.length} outdated article(s)?\n\nOld versions are kept. This uses the daily budget.`)) return;
+  await startContentJob(items.map(it => it.id), 'Outdated');
+}
+
+async function generateSelectedContent(btn) {
+  const ids = Array.from(S.contentSelected);
+  if (!ids.length) return;
+  if (!confirm(`Generate/regenerate ${ids.length} selected point(s) with the selected models?\n\nThis uses the daily budget.`)) return;
+  await startContentJob(ids, 'Selected');
+}
+
+async function generateOneContent(id, btn) {
+  const item = S.content?.items?.find(it => it.id === id);
+  const what = item?.missing ? 'Generate' : 'Regenerate';
+  if (!confirm(`${what} ${id} with the selected models?\n\nThis uses the daily budget.`)) return;
+  await startContentJob([id], what);
+}
+
+async function regenerateArticleRow(id, btn) {
+  if (!S.content) await fetchContentManifest();
+  await generateOneContent(id, btn);
+}
+
+async function cancelContentJob(btn) {
+  if (!confirm('Stop the current content generation job?')) return;
+  try {
+    const r = await fetch('/api/content/cancel', { method: 'POST' });
+    const data = await r.json().catch(() => ({}));
+    if (!r.ok) { toast('Stop failed', data.error || `HTTP ${r.status}`, true); return; }
+    if (S.content) S.content.job = data.job || S.content.job;
+    renderContentJob();
+    toast('Stopping…', 'The current API call may finish first');
+  } catch (e) {
+    toast('Network error', e.message, true);
+  }
 }
 
 // ═══════════════════════════════════════════════════════════════
@@ -3547,6 +4164,34 @@ $('auditChips').addEventListener('click', e => {
   renderAuditVisual();
 });
 
+// Content filters / selection
+$('contentSearch').addEventListener('input', debounce(e => {
+  S.contentSearch = e.target.value;
+  renderContentTab();
+}, 150));
+$('contentChips').addEventListener('click', e => {
+  const chip = e.target.closest('.chip');
+  if (!chip) return;
+  document.querySelectorAll('#contentChips .chip').forEach(c => c.classList.remove('active'));
+  chip.classList.add('active');
+  S.contentFilter = chip.dataset.contentFilter;
+  renderContentTab();
+});
+$('contentSelectAll').addEventListener('change', e => {
+  const filtered = contentFilteredItems();
+  if (e.target.checked) filtered.forEach(it => S.contentSelected.add(it.id));
+  else filtered.forEach(it => S.contentSelected.delete(it.id));
+  renderContentTab();
+});
+$('contentBody').addEventListener('change', e => {
+  const cb = e.target.closest('input[data-content-select]');
+  if (!cb) return;
+  const id = cb.dataset.contentSelect;
+  if (cb.checked) S.contentSelected.add(id);
+  else S.contentSelected.delete(id);
+  renderContentTab();
+});
+
 // Apply saved filters
 if (S.artVerdict !== 'all') {
   const chip = document.querySelector(`#artChips .chip[data-verdict="${S.artVerdict}"]`);
@@ -3568,9 +4213,11 @@ $('logFollow').checked = S.logFollow;
 // POLLING
 // ═══════════════════════════════════════════════════════════════
 async function refreshLoop() {
-  await Promise.all([
-    fetchState(), fetchQueue(), fetchCostsAll(), fetchOrch(), fetchArticles(), fetchProviderCosts(true),
-  ]);
+  const tasks = [
+    fetchState(), fetchQueue(), fetchCostsAll(), fetchOrch(), fetchArticles(), fetchProviderCosts(true), fetchContentJob(),
+  ];
+  if (!S.contentLoaded) tasks.push(fetchContentManifest());
+  await Promise.all(tasks);
   const activeTab = document.querySelector('.tab.active')?.dataset.tab;
   if (activeTab === 'overview') renderOverview();
   if (activeTab === 'extraction') renderExtractionTab();
@@ -3618,6 +4265,7 @@ function boot() {
   icons();
   loadPersistedChunker();
   syncLogSourceChips();
+  fetchContentManifest();
   refreshLoop();
   logLoop();
   pollRefresher();
