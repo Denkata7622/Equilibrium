@@ -33,7 +33,9 @@ if (location.hostname === '127.0.0.1' && location.port === '8000') {
 <script src="data/steps.js"></script>
 <script src="data/plan_phases.js"></script>
 <script src="data/tasks_data.js"></script>
-<link rel="stylesheet" href="style.css">
+<script src="data/pdf_manifest.js"></script>
+<script src="data/insights_index.js"></script>
+<link rel="stylesheet" href="style.css?v=20261225">
 </head>
 
 <body>
@@ -103,6 +105,9 @@ if (location.hostname === '127.0.0.1' && location.port === '8000') {
         </button>
         <button class="main-tab" data-tab="tasks" onclick="Tabs.switch('tasks')">
           <i data-lucide="layout-list"></i><span>TASKS</span>
+        </button>
+        <button class="main-tab ai-studio-launch" onclick="AIStudio.set('ai')" title="Учене с AI (основен режим)">
+          <i data-lucide="sparkles"></i><span>AI STUDIO</span>
         </button>
       </nav>
 
@@ -380,11 +385,11 @@ if (location.hostname === '127.0.0.1' && location.port === '8000') {
         <div class="pm-title" id="pmTitle">—</div>
       </div>
       <div class="pm-actions">
-        <button class="pm-btn" onclick="Modal.togglePdfFocus()" title="Focus PDF (Shift+F)">
-            <i data-lucide="maximize-2"></i> <span class="btn-label">PDF Focus</span>
+        <button class="pm-btn" onclick="Modal.togglePdfFocus()" title="Фокус върху материала (Shift+F)">
+            <i data-lucide="maximize-2"></i> <span class="btn-label">Focus</span>
         </button>
-        <button class="pm-btn" id="pmDeepBtn" onclick="DeepDive.open(State.currentModalId)" title="Deep dive (D)" style="display:none">
-          <i data-lucide="book-open-check"></i> <span class="btn-label">Deep Dive</span>
+        <button class="pm-btn" id="pmDeepBtn" onclick="DeepDive.open(State.currentModalId)" title="Отвори пълната статия (Deep Dive) (D)" style="display:none">
+          <i data-lucide="book-open-check"></i> <span class="btn-label">Статия (Deep Dive)</span>
         </button>
         <button class="pm-btn" onclick="Modal.addBookmark()" title="Bookmark (B)">
           <i data-lucide="bookmark"></i>
@@ -420,16 +425,8 @@ if (location.hostname === '127.0.0.1' && location.port === '8000') {
           <div class="pm-meta-tags" id="pmSource">—</div>
         </div>
         <div class="pm-section">
-          <div class="pm-label">▸ Quick Access</div>
-          <div id="pmTasks"></div>
-        </div>
-        <div class="pm-section">
             <div class="pm-label">▸ Practice Tasks <span id="pmTaskCount" class="task-count"></span></div>
           <div id="pmPractice"></div>
-        </div>
-        <div class="pm-section">
-          <div class="pm-label">▸ Detailed Notes</div>
-          <div class="pm-explanation" id="pmExplanation">—</div>
         </div>
         <div class="pm-section">
           <div class="pm-label">▸ Personal Notes</div>
@@ -438,14 +435,22 @@ if (location.hostname === '127.0.0.1' && location.port === '8000') {
       </div>
       <div class="pm-right">
         <div class="pm-pdf-tabs" id="pmTabs"></div>
-        <div class="pm-pdf-container">
+        <div class="pm-pdf-container" id="pmPaneContainer">
           <iframe class="pm-pdf-frame" id="pmPdfFrame" src="about:blank"></iframe>
+          <div class="pm-pane pm-article-pane" id="pmArticlePane">
+            <div class="pm-article-head">
+              <div class="pm-article-kicker"><i data-lucide="book-open"></i> РЕЗЮМЕ</div>
+              <div class="pm-article-meta" id="pmArticleMeta"></div>
+            </div>
+            <div class="pm-explanation" id="pmExplanation">—</div>
+          </div>
+          <div class="pm-pane pm-cards-pane" id="pmCardsPane"></div>
         </div>
       </div>
     </div>
     <div class="pm-footer">
-      <span style="color:var(--text-3);">J/K · Space · N · T · G · B · P · Esc · Shift+F PDF focus</span>
-      <div style="display:flex;gap:6px;align-items:center;">
+      <span style="color:var(--text-3);">J/K · Space · N · T · G · B · P · Esc · Shift+F фокус</span>
+      <div id="pmPdfSearchWrap" style="display:flex;gap:6px;align-items:center;">
         <span style="color:var(--text-3);font-size:10px;">PDF:</span>
         <input type="text" id="pdfSearch" placeholder="page or term..." style="background:var(--surface);border:1px solid var(--border-2);color:var(--text);font-family:inherit;font-size:11px;padding:3px 8px;border-radius:3px;outline:none;width:130px;" onkeydown="if(event.key==='Enter')Modal.pdfSearch()">
         <button class="pm-btn" onclick="Modal.pdfSearch()" style="padding:3px 8px;">
@@ -631,7 +636,11 @@ if (location.hostname === '127.0.0.1' && location.port === '8000') {
   <div class="scratch-box">
     <div class="scratch-header">
       <h2><i data-lucide="pen-tool"></i> SCRATCHPAD</h2>
-      <div class="scratch-tools">
+      <div class="scratch-tabs" role="tablist" aria-label="Scratchpad режим">
+        <button type="button" class="scratch-tab active" data-scratch-view="sketch" onclick="Scratchpad.switchView('sketch')">СКИЦА</button>
+        <button type="button" class="scratch-tab" data-scratch-view="graph" onclick="Scratchpad.switchView('graph')">ГРАФИКА</button>
+      </div>
+      <div class="scratch-tools sketch-tools">
         <button type="button" class="scratch-btn active" onclick="Scratchpad.tool('pen')" data-tool="pen" title="Pen (P)"><i data-lucide="pencil"></i></button>
         <button type="button" class="scratch-btn" onclick="Scratchpad.tool('line')" data-tool="line" title="Line (L)"><i data-lucide="minus"></i></button>
         <button type="button" class="scratch-btn" onclick="Scratchpad.tool('text')" data-tool="text" title="Text (T)"><i data-lucide="type"></i></button>
@@ -643,13 +652,94 @@ if (location.hostname === '127.0.0.1' && location.port === '8000') {
         <button class="scratch-btn" onclick="Scratchpad.undo()" title="Undo (Ctrl+Z)"><i data-lucide="undo-2"></i></button>
         <button class="scratch-btn" onclick="Scratchpad.clear()" title="Clear"><i data-lucide="trash-2"></i></button>
         <button class="scratch-btn" onclick="Scratchpad.save()" title="Save PNG"><i data-lucide="download"></i></button>
+        <button class="scratch-btn ai-send" onclick="Scratchpad.sendToAI()" title="Изпрати скицата на AI"><i data-lucide="bot"></i></button>
         <button class="scratch-btn" onclick="Scratchpad.close()" title="Close (Esc)"><i data-lucide="x"></i></button>
       </div>
     </div>
-    <div class="scratch-canvas-wrap">
+    <div class="scratch-canvas-wrap" id="scratchSketchPane">
       <canvas class="scratch-canvas grid" id="scratchCanvas"></canvas>
     </div>
-    <div class="scratch-hint">P pen · L line · T text · E eraser · G grid · Ctrl+Z undo · Esc close · S open</div>
+    <div class="scratch-graph" id="scratchGraphPane" hidden>
+      <aside class="graph-side">
+        <div class="graph-side-head">
+          <span class="graph-side-title">Математически израз</span>
+          <span class="graph-input-tip">клавиатура → KaTeX</span>
+        </div>
+        <div class="graph-input-row">
+          <input type="text" id="graphInput" class="graph-input" autocomplete="off" spellcheck="false"
+                 placeholder="напр. f(x)=x^2, x^2+y^2=25, y>x^2, (1,2)">
+          <button type="button" class="graph-add" onclick="MathPad.addExpression()">Добави</button>
+        </div>
+        <div class="graph-preview-wrap">
+          <div id="graphPreview" class="graph-preview"><span class="graph-preview-hint">Напиши израз и виж как изглежда като математика</span></div>
+        </div>
+        <div id="graphError" class="graph-error"></div>
+
+        <div class="graph-keys" aria-label="Математическа клавиатура">
+          <button type="button" onclick="MathPad.insertToken('x',0)">x</button>
+          <button type="button" onclick="MathPad.insertToken('y',0)">y</button>
+          <button type="button" onclick="MathPad.insertToken('^2',0)">x²</button>
+          <button type="button" onclick="MathPad.insertToken('^',0)">xⁿ</button>
+          <button type="button" onclick="MathPad.insertToken('sqrt()',1)">√</button>
+          <button type="button" onclick="MathPad.insertToken('abs()',1)">|x|</button>
+          <button type="button" onclick="MathPad.insertToken('pi',0)">π</button>
+          <button type="button" onclick="MathPad.insertToken('log_2()',1)">log₂</button>
+          <button type="button" onclick="MathPad.insertToken('sin()',1)">sin</button>
+          <button type="button" onclick="MathPad.insertToken('cos()',1)">cos</button>
+          <button type="button" onclick="MathPad.insertToken('tan()',1)">tan</button>
+          <button type="button" onclick="MathPad.insertToken('ln()',1)">ln</button>
+          <button type="button" onclick="MathPad.insertToken('log()',1)">log</button>
+          <button type="button" onclick="MathPad.insertToken('exp()',1)">eˣ</button>
+          <button type="button" onclick="MathPad.insertToken('(',0)">(</button>
+          <button type="button" onclick="MathPad.insertToken(')',0)">)</button>
+          <button type="button" onclick="MathPad.insertToken('/',0)">/</button>
+          <button type="button" onclick="MathPad.insertToken('*',0)">×</button>
+          <button type="button" onclick="MathPad.insertToken('^',0)">^</button>
+          <button type="button" onclick="MathPad.insertToken('=',0)">=</button>
+          <button type="button" onclick="MathPad.insertToken('<=',0)">≤</button>
+          <button type="button" onclick="MathPad.insertToken('>=',0)">≥</button>
+          <button type="button" onclick="MathPad.insertToken('f(x)=',0)">f(x)=</button>
+        </div>
+        <div class="graph-examples" aria-label="Примери">
+          <button type="button" onclick="MathPad.useExample('f(x)=x^2')">f(x)=x²</button>
+          <button type="button" onclick="MathPad.useExample('g(x)=f(x)+1')">g(x)=f(x)+1</button>
+          <button type="button" onclick="MathPad.useExample('x^2+y^2=25')">x²+y²=25</button>
+          <button type="button" onclick="MathPad.useExample('y>x^2')">y&gt;x²</button>
+        </div>
+        <div class="graph-help">
+          Пиши: <code>f(x)=x^2</code>, <code>g(x)=f(x)+1</code>, <code>log_2(x)</code>,
+          <code>x^2+y^2=25</code>, <code>y&gt;x^2</code>, <code>a=2</code>, <code>(1,2)</code>.
+          <b>Enter</b> добавя израза.
+        </div>
+
+        <div class="graph-section-title">Изрази</div>
+        <div id="graphExprList" class="graph-expr-list"></div>
+        <div class="graph-section-title">Параметри</div>
+        <div id="graphParamList" class="graph-param-list"></div>
+        <div class="graph-footnote">Плъзгачите преизчисляват графиката веднага. Точките се пишат като <code>(x, y)</code> или <code>A=(x, y)</code>.</div>
+      </aside>
+      <div class="graph-main">
+        <div class="graph-toolbar">
+          <button type="button" onclick="MathPad.zoom(1.25)" title="Увеличи"><i data-lucide="zoom-in"></i></button>
+          <button type="button" onclick="MathPad.zoom(0.8)" title="Намали"><i data-lucide="zoom-out"></i></button>
+          <button type="button" onclick="MathPad.fitView()" title="Напасни изразите"><i data-lucide="maximize-2"></i></button>
+          <button type="button" onclick="MathPad.resetView()" title="Нулев изглед"><i data-lucide="rotate-ccw"></i></button>
+          <span class="graph-toolbar-sep"></span>
+          <button type="button" id="graphGridBtn" class="active" onclick="MathPad.toggleGrid()" title="Мрежа"><i data-lucide="grid-3x3"></i></button>
+          <button type="button" id="graphRootsBtn" class="active" onclick="MathPad.toggleRoots()" title="Нули на функциите"><i data-lucide="circle-dot"></i></button>
+          <span class="graph-toolbar-spacer"></span>
+          <button type="button" onclick="MathPad.clearAll()" title="Изчисти всичко"><i data-lucide="trash-2"></i></button>
+          <button type="button" onclick="MathPad.exportPNG()" title="Запази PNG"><i data-lucide="download"></i></button>
+          <button type="button" class="graph-ai-btn" onclick="MathPad.sendToAI()" title="Изпрати графиката на AI"><i data-lucide="bot"></i></button>
+          <button type="button" onclick="Scratchpad.close()" title="Затвори (Esc)"><i data-lucide="x"></i></button>
+        </div>
+        <div class="graph-canvas-wrap" id="graphCanvasWrap">
+          <canvas id="scratchGraphCanvas"></canvas>
+        </div>
+        <div id="graphReadout" class="graph-readout"></div>
+      </div>
+    </div>
+    <div class="scratch-hint" id="scratchHint">P pen · L line · T text · E eraser · G grid · Ctrl+Z undo · Esc close · S open</div>
   </div>
 </div>
 
@@ -730,12 +820,43 @@ if (location.hostname === '127.0.0.1' && location.port === '8000') {
     <div style="display:grid;gap:14px;padding:10px 0;">
       <label style="display:grid;gap:6px;">
         <span style="color:var(--text-3);font-size:11px;letter-spacing:1.5px;">МОДЕЛ ЗА ЧАТ</span>
-        <input type="text" id="aiSetChatModel" list="aiModelList" onfocus="this.select()" style="background:var(--surface-2);border:1px solid var(--border-2);color:var(--accent);font-family:inherit;font-size:14px;padding:10px;border-radius:5px;outline:none;">
+        <select id="aiSetChatModel" class="ai-settings-select"></select>
       </label>
       <label style="display:grid;gap:6px;">
         <span style="color:var(--text-3);font-size:11px;letter-spacing:1.5px;">МОДЕЛ ЗА ПАМЕТ (по-евтин е ОК)</span>
-        <input type="text" id="aiSetMemModel" list="aiModelList" onfocus="this.select()" style="background:var(--surface-2);border:1px solid var(--border-2);color:var(--accent);font-family:inherit;font-size:14px;padding:10px;border-radius:5px;outline:none;">
+        <select id="aiSetMemModel" class="ai-settings-select"></select>
       </label>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+        <label style="display:grid;gap:6px;">
+          <span style="color:var(--text-3);font-size:11px;letter-spacing:1.5px;">КЛАС</span>
+          <select id="aiSetGrade" class="ai-settings-select">
+            <option value="8">8 клас</option>
+            <option value="9">9 клас</option>
+            <option value="10">10 клас</option>
+            <option value="11">11 клас</option>
+            <option value="12">12 клас</option>
+            <option value="all">Всички</option>
+          </select>
+        </label>
+        <label style="display:grid;gap:6px;">
+          <span style="color:var(--text-3);font-size:11px;letter-spacing:1.5px;">НИВО ПО ПОДРАЗБИРАНЕ</span>
+          <select id="aiSetDifficulty" class="ai-settings-select">
+            <optgroup label="Учебни (AI генерира)">
+              <option value="лесна">лесна</option>
+              <option value="средна">средна</option>
+              <option value="трудна">трудна</option>
+            </optgroup>
+            <optgroup label="Олимпийски (реални задачи)">
+              <option value="олимпиадна">олимпиадна</option>
+              <option value="областен">областен кръг</option>
+              <option value="национален">национален кръг</option>
+            </optgroup>
+          </select>
+        </label>
+      </div>
+      <div style="color:var(--text-3);font-size:11px;line-height:1.45;">
+        Олимпийските задачи са реални, извлечени от банката. Трудността на генерираните задачи е ориентировъчна.
+      </div>
       <label style="display:grid;gap:6px;">
         <span style="color:var(--text-3);font-size:11px;letter-spacing:1.5px;">ЧЕСТОТА НА ОБНОВЯВАНЕ НА ПАМЕТТА</span>
         <select id="aiSetFreq" onchange="AISettings._syncN()" style="background:var(--surface-2);border:1px solid var(--border-2);color:var(--accent);font-family:inherit;font-size:14px;padding:10px;border-radius:5px;outline:none;">
@@ -759,7 +880,7 @@ if (location.hostname === '127.0.0.1' && location.port === '8000') {
 
 <div class="first-hint" id="firstHint">
   <i data-lucide="mouse-pointer-click"></i>
-  <span>💡 <b>Кликни на карта</b> за PDF-а · Space маркира · T Pomodoro · S Scratchpad</span>
+  <span>💡 <b>Кликни на карта</b> за статията · Space маркира · T Pomodoro · S Scratchpad</span>
   <button class="close-hint" onclick="FirstHint.dismiss()">OK</button>
 </div>
 
@@ -818,17 +939,47 @@ if (location.hostname === '127.0.0.1' && location.port === '8000') {
 </button>
 
 <div class="ai-panel" id="aiAssistantPanel">
+  <aside class="ai-studio-side ai-studio-left" id="aiStudioLeft">
+    <div class="studio-brand">
+      <div class="studio-brand-icon"><i data-lucide="sparkles"></i></div>
+      <div>
+        <div class="studio-brand-title">AI STUDIO</div>
+        <div class="studio-brand-sub">Дългосрочно учене с въпроси и задачи</div>
+      </div>
+    </div>
+    <div class="studio-section">
+      <div class="studio-label">ТЕМА</div>
+      <select id="studioTopicSelect" class="studio-topic-select" onchange="AIStudio.pickTopic(this.value)"></select>
+      <div id="studioCurrentTopic" class="studio-topic-card"></div>
+    </div>
+    <div class="studio-section">
+      <div class="studio-label">ТАЗИ СЕСИЯ</div>
+      <div id="studioSessionInfo" class="studio-info"></div>
+    </div>
+    <div class="studio-section studio-actions">
+      <button class="studio-btn primary" onclick="AIAssistant.newChat();AIStudio.refresh()">
+        <i data-lucide="plus"></i> Нов чат
+      </button>
+      <button class="studio-btn" onclick="CollectionImporter.open()" title="Добави задачи от разбъркан сборник">
+        <i data-lucide="folder-plus"></i> Внеси сборник
+      </button>
+    </div>
+  </aside>
+
+  <div class="ai-studio-main" id="aiStudioMain">
   <div class="ai-panel-header">
     <div class="ai-panel-title">
       <div class="ai-avatar"><i data-lucide="bot"></i></div>
       <div class="ai-panel-title-info">
-        <div class="ai-panel-name">AI Tutor</div>
+        <div class="ai-panel-name" id="aiPanelName">AI Tutor</div>
         <div class="ai-panel-subtitle" id="aiContextLabel">Помощник по математика</div>
-        <select id="aiModelSelect" onchange="AISettings.setModel(this.value)" title="Модел"
-                style="margin-top:3px;max-width:170px;background:var(--surface-2);border:1px solid var(--border-2);color:var(--text-2);font-family:inherit;font-size:10px;padding:2px 4px;border-radius:3px;outline:none;"></select>
+        <select id="aiModelSelect" class="ai-model-select" onchange="AISettings.setModel(this.value)" title="Модел"></select>
       </div>
     </div>
     <div class="ai-panel-actions">
+      <button class="ai-mode-toggle" id="aiModeToggleBtn" onclick="AIStudio.toggle()" title="Смени режим (AI Studio / Класически)">
+        <i data-lucide="arrow-left-right"></i><span id="aiModeToggleLabel">AI Studio</span>
+      </button>
       <button onclick="AIChats.toggleDropdown(event)" title="Всички чатове">
         <i data-lucide="messages-square"></i>
       </button>
@@ -841,10 +992,10 @@ if (location.hostname === '127.0.0.1' && location.port === '8000') {
       <button onclick="AIAssistant.exportChat()" title="Експорт като .md">
         <i data-lucide="download"></i>
       </button>
-      <button onclick="AIAssistant.newChat()" title="Нов чат (Ctrl+L)">
+      <button id="aiHeaderNewChat" onclick="AIAssistant.newChat()" title="Нов чат (Ctrl+L)">
         <i data-lucide="plus"></i>
       </button>
-      <button onclick="AIAssistant.close()" title="Затвори (Esc)">
+      <button class="ai-close-btn" onclick="AIAssistant.close()" title="Затвори (Esc)">
         <i data-lucide="x"></i>
       </button>
       <div class="ai-chats-dropdown" id="aiChatsDropdown">
@@ -867,17 +1018,125 @@ if (location.hostname === '127.0.0.1' && location.port === '8000') {
     <i data-lucide="arrow-down"></i>
   </button>
 
-  <div class="ai-panel-input">
-    <textarea id="aiAssistantInput"
-      placeholder="Питай нещо за математиката..."
-      rows="1"
-      oninput="AIAssistant.onInput(event)"
-      onkeydown="AIAssistant.onKeyDown(event)"></textarea>
-    <button class="ai-send-btn" id="aiSendBtn"
-            onclick="AIAssistant.send()" title="Изпрати (Enter)">
-      <i data-lucide="send"></i>
+  <div class="ai-sprint-bar" id="aiSprintBar">
+    <button type="button" class="ai-sprint-chip" onclick="AIAssistant.sprintExplain()" title="Обясни накратко">
+      <i data-lucide="lightbulb"></i> Обясни
+    </button>
+    <button type="button" class="ai-sprint-chip" onclick="AIAssistant.sprintTeach()" title="Научи техниката стъпка по стъпка">
+      <i data-lucide="graduation-cap"></i> Научи ме
+    </button>
+    <span class="ai-sprint-sep"></span>
+    <select id="aiSprintDifficulty" onchange="AISettings.setDifficulty(this.value)" title="Ниво / трудност (олимпийските са реални задачи от банката)">
+      <optgroup label="Учебни (AI генерира)">
+        <option value="лесна">лесна</option>
+        <option value="средна" selected>средна</option>
+        <option value="трудна">трудна</option>
+      </optgroup>
+      <optgroup label="Олимпийски (реални задачи)">
+        <option value="олимпиадна">олимпиадна</option>
+        <option value="областен">областен кръг</option>
+        <option value="национален">национален кръг</option>
+      </optgroup>
+    </select>
+    <span class="ai-sprint-sep"></span>
+    <select id="aiSprintGrade" onchange="AISettings.setGrade(this.value)" title="Клас">
+      <option value="8">8 клас</option>
+      <option value="9">9 клас</option>
+      <option value="10">10 клас</option>
+      <option value="11" selected>11 клас</option>
+      <option value="12">12 клас</option>
+      <option value="all">всички</option>
+    </select>
+    <button type="button" class="ai-sprint-chip" onclick="AIAssistant.sprintTask()" title="Дай ми една задача">
+      <i data-lucide="target"></i> Задача
+    </button>
+    <button type="button" class="ai-sprint-chip" onclick="AIAssistant.sprintSeries()" title="Серия от 5 задачи, една по една">
+      <i data-lucide="list"></i> Серия ×5
+    </button>
+    <button type="button" class="ai-sprint-chip" onclick="AIAssistant.sprintReview()" title="Провери моето решение (снимка или текст)">
+      <i data-lucide="scan-search"></i> Провери
+    </button>
+    <button type="button" class="ai-sprint-chip" onclick="AIAssistant.sprintDiagnose()" title="Къде най-често бъркам?">
+      <i data-lucide="brain"></i> Къде бъркам?
     </button>
   </div>
+
+  <div class="ai-panel-input" id="aiPanelInput">
+    <div class="ai-math-pop" id="aiMathPop" aria-hidden="true">
+      <div class="ai-math-head">
+        <div class="ai-math-title"><i data-lucide="sigma"></i> Математическа клавиатура</div>
+        <button type="button" class="ai-math-close" onclick="AIMath.close(true)" title="Затвори">×</button>
+      </div>
+      <div class="ai-math-input-row">
+        <input type="text" id="aiMathInput" autocomplete="off" spellcheck="false"
+               placeholder="напр. f(x) = 17y, log_2(x), sin^2(x) + x(x+1)">
+      </div>
+      <div class="ai-math-preview" id="aiMathPreview"></div>
+      <div class="ai-math-error" id="aiMathError"></div>
+      <div class="ai-math-keys" id="aiMathKeys"></div>
+      <div class="ai-math-foot">
+        <span class="ai-math-tip">Enter вмъква · Esc затваря</span>
+        <label class="ai-math-wrap"><input type="checkbox" id="aiMathWrap" checked> $...$</label>
+        <button type="button" class="ai-math-insert" id="aiMathInsertBtn" onclick="AIMath.insertIntoChat()">Вмъкни в чата</button>
+      </div>
+    </div>
+    <div class="ai-attachments" id="aiAttachments"></div>
+    <div class="ai-input-row">
+      <button type="button" class="ai-attach-btn" onclick="AIAssistant.pickImages()" title="Прикачи снимка (може и Ctrl+V)">
+        <i data-lucide="paperclip"></i>
+      </button>
+      <button type="button" class="ai-attach-btn ai-math-btn" id="aiMathBtn"
+              onclick="AIMath.toggle()" onmousedown="event.preventDefault()"
+              title="Математическа клавиатура" aria-label="Математическа клавиатура">
+        <i data-lucide="sigma"></i>
+      </button>
+      <input type="file" id="aiImageInput" accept="image/*" multiple hidden
+             onchange="AIAssistant.onImagePicked(event)">
+      <textarea id="aiAssistantInput"
+        placeholder="Питай... (Enter за изпращане, 📎 за снимка)"
+        rows="1"
+        oninput="AIAssistant.onInput(event)"
+        onkeydown="AIAssistant.onKeyDown(event)"></textarea>
+      <button class="ai-send-btn" id="aiSendBtn"
+              onclick="AIAssistant.send()" title="Изпрати (Enter)">
+        <i data-lucide="send"></i>
+      </button>
+    </div>
+  </div>
+  </div>
+
+  <aside class="ai-studio-side ai-studio-right" id="aiStudioRight">
+    <div class="studio-section">
+      <div class="studio-label">AI ЗНАЕ ЗА ТЕБ</div>
+      <div id="studioMemory" class="studio-memory"></div>
+      <button class="studio-btn small" onclick="AIMemory.openModal()">
+        <i data-lucide="brain"></i> Отвори паметта
+      </button>
+    </div>
+    <div class="studio-section">
+      <div class="studio-label">МАТЕРИАЛИ ЗА ТЕМАТА</div>
+      <div id="studioMaterials" class="studio-info"></div>
+      <button class="studio-btn small" onclick="AIStudio.openArticle()">
+        <i data-lucide="book-open"></i> Отвори урока
+      </button>
+      <button class="studio-btn small" id="studioCardsBtn" onclick="AIStudio.openCards()">
+        <i data-lucide="trophy"></i> Олимпийски задачи
+      </button>
+    </div>
+    <div class="studio-section studio-actions">
+      <div class="studio-label">БЪРЗИ ДЕЙСТВИЯ</div>
+      <button class="studio-btn primary" onclick="AIAssistant.pickImages()">
+        <i data-lucide="camera"></i> Снимка на решение
+      </button>
+      <button class="studio-btn" onclick="Scratchpad.open()">
+        <i data-lucide="pen-tool"></i> Scratchpad
+      </button>
+    </div>
+  </aside>
+</div>
+
+<div class="ai-image-overlay" id="aiImageOverlay" onclick="AIAssistant.closeImage()">
+  <img id="aiImageOverlayImg" alt="Прикачена снимка">
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/lucide@0.454.0/dist/umd/lucide.min.js"
@@ -1046,7 +1305,7 @@ const Store = {
   defaults() {
     return {
       progress: {},
-      ui: { filter: 'all', collapsed: {}, scanlines: false, focus: false, tab: 'study', topicView: 'absolute' },
+      ui: { filter: 'all', collapsed: {}, scanlines: false, focus: false, tab: 'study', topicView: 'absolute', aiMode: true, studioPoint: null },
       streak: { count: 0, best: 0, lastDate: null, history: {} },
       pomodoroSessions: 0,
       sessions: [],
@@ -1413,10 +1672,47 @@ const Tooltips = {
   },
 };
 
+/* Resolves `steps.js` PDF references to files that really exist on disk.
+   The manifest is generated by pipeline/build_pdf_manifest.py. */
+const PdfSources = {
+  _byPath: null,
+  _byBase: null,
+  _byNorm: null,
+  _init() {
+    if (this._byPath) return;
+    const files = (window.PDF_MANIFEST && window.PDF_MANIFEST.files) || [];
+    this._byPath = new Set(files);
+    this._byBase = new Map();
+    this._byNorm = new Map();
+    for (const f of files) {
+      const base = f.split('/').pop().replace(/\.pdf$/i, '');
+      if (!this._byBase.has(base)) this._byBase.set(base, f);
+    }
+    for (const f of files) {
+      const base = f.split('/').pop().replace(/\.pdf$/i, '');
+      const norm = base.replace(/\s*\(\d+\)$/, '').trim();
+      if (norm === base) continue;
+      if (!this._byNorm.has(norm)) this._byNorm.set(norm, this._byBase.get(norm) || f);
+    }
+  },
+  resolve(path) {
+    if (!path) return null;
+    this._init();
+    const clean = String(path).replace(/\\/g, '/').replace(/\.pdf$/i, '');
+    const exact = clean + '.pdf';
+    if (this._byPath.has(exact)) return exact;
+    const base = clean.split('/').pop();
+    // steps.js sometimes references `name-probs` while disk has `name-probs (1).pdf`
+    return this._byBase.get(base) || this._byNorm.get(base) || null;
+  },
+};
+
 const Utils = {
   pdfUrl(path, page) {
     if (!path) return '';
-    const url = path.split('/').map(encodeURIComponent).join('/') + '.pdf';
+    const resolved = PdfSources.resolve(path);
+    if (!resolved) return '';
+    const url = resolved.split('/').map(encodeURIComponent).join('/');
     return page ? url + '#page=' + page : url;
   },
   escapeHtml(s) {
@@ -2405,7 +2701,7 @@ const Content = {
   let html = `<div class="plan-hero">
     <div class="eyebrow">TASK-BASED VIEW</div>
     <h1>TASKS</h1>
-    <p>4 задачи на областен кръг. Учиш по вид задача, не по тема. Всяка карта показва toolkit + source problems.</p>
+    <p>4 задачи на областен кръг. Учиш по вид задача, не по тема. Всяка карта показва toolkit + source problems, а бутонът „Научи ме“ пуска AI коучинг за техниката или за конкретна задача.</p>
   </div>`;
   
   Object.values(TASKS_DATA).forEach(task => {
@@ -2432,6 +2728,11 @@ const Content = {
       <div class="phase-body" style="display:block;padding:14px;">
         <div style="margin-bottom:14px;padding:10px 14px;background:var(--surface-2);border-radius:4px;font-size:12px;color:var(--text-3);">
           <b style="color:var(--text-2);">Защо:</b> ${task.why}
+          <div style="margin-top:10px;">
+            <button class="task-ai-btn" onclick="AIAssistant.teachTaskCard(${task.num})">
+              <i data-lucide="graduation-cap"></i> Научи ме на техниката
+            </button>
+          </div>
         </div>
         <div style="margin-bottom:14px;">
           <div class="pm-label" style="margin-bottom:8px;">▸ Toolkit (${toolkitDone}/${toolkitTotal})</div>
@@ -2458,6 +2759,9 @@ const Content = {
                 <span class="label" style="flex:1;cursor:pointer;" onclick="Content.openTaskProblem('${p.id}', ${p.year}, ${p.grade})">
                   <i data-lucide="file-text"></i> ${p.year} · ${Utils.escapeHtml(p.summary)}
                 </span>
+                <button class="task-ai-btn small" onclick="event.stopPropagation();AIAssistant.teachSourceProblem(${task.num}, '${p.id}')" title="Научи ме стъпка по стъпка за тази задача">
+                  <i data-lucide="graduation-cap"></i> Научи ме
+                </button>
                 <span class="diff-stars">${'★'.repeat(p.difficulty)}${'☆'.repeat(5-p.difficulty)}</span>
               </div>`;
             }).join('')}
@@ -2563,10 +2867,15 @@ toggleTaskProblem(taskNum, problemId) {
     el.dataset.pid = p.id;
     el.dataset.idx = idx;
 
-    const pdfBtn = p.pdf
-      ? `<a href="${Utils.pdfUrl(p.pdf, p.page)}" target="_blank" class="pdf-btn" onclick="event.stopPropagation()"><i data-lucide="file-text"></i> PDF${p.page ? ' · p. ' + p.page : ''}</a>`
+    const pdfHref = Utils.pdfUrl(p.pdf, p.page);
+    const pdfBtn = pdfHref
+      ? `<a href="${pdfHref}" target="_blank" class="pdf-btn" onclick="event.stopPropagation()"><i data-lucide="file-text"></i> PDF${p.page ? ' · p. ' + p.page : ''}</a>`
       : '';
-    const pageTag = p.page ? `<span class="tag page">p. ${p.page}</span>` : '';
+    const pageTag = (pdfHref && p.page) ? `<span class="tag page">p. ${p.page}</span>` : '';
+    const cardCount = (typeof InsightCards !== 'undefined') ? InsightCards.count(p.id) : 0;
+    const cardsBtn = cardCount
+      ? `<button class="pdf-btn cards" onclick="event.stopPropagation();Modal.open('${p.id}',{tab:'cards'})" title="Олимпийски задачи с разбор"><i data-lucide="trophy"></i> ${cardCount} олимпийски ${cardCount === 1 ? 'задача' : 'задачи'}</button>`
+      : '';
     const notesBadge = meta.notes ? `<span class="notes-badge" title="Has notes"><i data-lucide="pencil"></i></span>` : '';
 
     let bonusHtml = '';
@@ -2575,9 +2884,11 @@ toggleTaskProblem(taskNum, problemId) {
         if (b.type === 'video') {
           return `<a href="#" class="pdf-btn video" onclick="event.preventDefault();event.stopPropagation();Videos.open('${b.driveId}','${Utils.escapeHtml(b.label)}')"><i data-lucide="video"></i> ${Utils.escapeHtml(b.label)}</a>`;
         }
-        return `<a href="${Utils.pdfUrl(b.pdf)}" target="_blank" class="pdf-btn bonus" onclick="event.stopPropagation()"><i data-lucide="link"></i> ${Utils.escapeHtml(b.label)}</a>`;
-      });
-      bonusHtml = `<div class="bonus-row"><span class="section-label" style="margin-right:8px;">MORE:</span>${items.join('')}</div>`;
+        const bonusUrl = Utils.pdfUrl(b.pdf);
+        if (!bonusUrl) return '';
+        return `<a href="${bonusUrl}" target="_blank" class="pdf-btn bonus" onclick="event.stopPropagation()"><i data-lucide="link"></i> ${Utils.escapeHtml(b.label)}</a>`;
+      }).filter(Boolean);
+      if (items.length) bonusHtml = `<div class="bonus-row"><span class="section-label" style="margin-right:8px;">MORE:</span>${items.join('')}</div>`;
     }
 
     el.innerHTML = `
@@ -2592,6 +2903,7 @@ toggleTaskProblem(taskNum, problemId) {
           <div class="point-tags">
             <span class="tag src">${p.source}</span>
             ${pageTag}
+            ${cardsBtn}
             ${pdfBtn}
           </div>
         </div>
@@ -2611,7 +2923,7 @@ toggleTaskProblem(taskNum, problemId) {
       </div>
       <div class="point-expand">
         <div class="point-expand-inner">
-          <div class="section-label">▸ Detailed Notes</div>
+          <div class="section-label">▸ Резюме</div>
           <div class="explanation-placeholder" data-pid="${p.id}">
             <div class="version-content active explanation">${Utils.escapeHtml(p.explanation || '')}</div>
           </div>
@@ -2817,7 +3129,7 @@ const PointActions = {
    MODULE: MODAL
    ═══════════════════════════════════════════════════════════════ */
 const Modal = {
-  open(id) {
+  open(id, opts = {}) {
     State.currentModalId = id;
     const p = getPoint(id);
     if (!p) return;
@@ -2849,40 +3161,55 @@ const Modal = {
       PointActions.updatePointEl(id, true);
     };
 
+    const pdfPath = PdfSources.resolve(p.pdf) || '';
     document.getElementById('pmSource').innerHTML =
       `<span class="tag src">${p.source}</span>` +
-      (p.page ? `<span class="tag page">p. ${p.page}</span>` : '');
-
-    const quickTasks = p.tasks || (p.pdf ? [
-      { label: '<i data-lucide="book-open"></i> Theory (start of article)', pdf: p.pdf, page: p.page || 1 },
-      { label: '<i data-lucide="pencil"></i> Problems (end of article)',    pdf: p.pdf, page: Math.max(1, (p.page || 1) + 8) },
-      { label: '<i data-lucide="check-circle-2"></i> Solutions',            pdf: p.pdf, page: Math.max(1, (p.page || 1) + 12) }
-    ] : []);
-    const tasksEl = document.getElementById('pmTasks');
-    tasksEl.innerHTML = quickTasks.length ? quickTasks.map(t =>
-      `<div class="pm-task-item" onclick="Modal.openPdfTab('${t.pdf}', ${t.page||1})">
-        <span class="label">${t.label}</span>
-        <span class="pg">p. ${t.page||'?'}</span>
-        <span class="go"><i data-lucide="arrow-right"></i></span>
-      </div>`
-    ).join('') : '<div style="color:var(--text-3);font-size:12px;">No PDF tasks available</div>';
+      (pdfPath && p.page ? `<span class="tag page">p. ${p.page}</span>` : '');
 
     this.renderPractice(p);
 
-    const tabs = [];
-    if (p.page)           tabs.push({ key:'theory',    label:'<i data-lucide="book-open"></i> Theory',     page:p.page });
-    if (p.problems_page)  tabs.push({ key:'problems',  label:'<i data-lucide="pencil"></i> Problems',     page:p.problems_page });
-    if (p.solutions_page) tabs.push({ key:'solutions', label:'<i data-lucide="check-circle-2"></i> Solutions', page:p.solutions_page });
-    if (!tabs.length && p.pdf) tabs.push({ key:'theory', label:'<i data-lucide="file-text"></i> PDF', page:1 });
+    const cardCount = (typeof InsightCards !== 'undefined') ? InsightCards.count(id) : 0;
+    const tabs = [{ key: 'article', label: '<i data-lucide="book-open"></i> Резюме' }];
+    if (cardCount) {
+      tabs.push({
+        key: 'cards',
+        label: `<i data-lucide="trophy"></i> Олимпийски задачи <span class="badge">${cardCount}</span>`
+      });
+    }
+    if (pdfPath) {
+      tabs.push({
+        key: 'pdf',
+        label: `<i data-lucide="file-text"></i> PDF <span class="badge">${p.page || '?'}</span>`,
+        page: p.page || 1
+      });
+    }
 
     const tabsEl = document.getElementById('pmTabs');
     tabsEl.innerHTML = tabs.map(t =>
-      `<button class="pm-tab" data-tab="${t.key}" onclick="Modal.switchTab('${t.key}',${t.page})">${t.label} <span class="badge">${t.page}</span></button>`
-    ).join('') + (p.pdf ?
-      `<button class="pm-tab external" onclick="Modal.openPdfTab('${p.pdf}',${p.page||1})"><i data-lucide="external-link"></i> Open in new tab</button>` : '');
+      `<button class="pm-tab" data-tab="${t.key}" onclick="Modal.switchTab('${t.key}',${t.page || 0})">${t.label}</button>`
+    ).join('') + (pdfPath ?
+      `<button class="pm-tab external" onclick="Modal.openPdfTab('${pdfPath}',${p.page || 1})"><i data-lucide="external-link"></i> PDF в нов таб</button>` : '');
 
-    if (tabs.length) this.switchTab(tabs[0].key, tabs[0].page);
-    else this.loadPdf(p.pdf, 1);
+    // Article is the primary lesson material. `opts.tab` lets other entry
+    // points (e.g. the olympiad-cards badge) open a specific tab.
+    const initialTab = (opts.tab && tabs.some(t => t.key === opts.tab)) ? opts.tab : 'article';
+    this.switchTab(initialTab, p.page || 1);
+
+    // Show the article metadata (version count / size / date) above it.
+    const articleMetaEl = document.getElementById('pmArticleMeta');
+    if (articleMetaEl) articleMetaEl.textContent = '';
+    ArticleLoader.load(id).then(bundle => {
+      if (State.currentModalId !== id || !articleMetaEl) return;
+      const versions = (bundle && Array.isArray(bundle.versions)) ? bundle.versions.length : 0;
+      if (!versions) { articleMetaEl.textContent = 'кратка теория'; return; }
+      const parts = [`${versions} ${versions === 1 ? 'версия' : 'версии'}`];
+      if (bundle.word_count) parts.push(`${bundle.word_count} думи`);
+      if (bundle.generated_at) {
+        const d = new Date(bundle.generated_at);
+        if (!isNaN(d)) parts.push(d.toLocaleDateString('bg-BG'));
+      }
+      articleMetaEl.textContent = parts.join(' · ');
+    });
 
     this.updateButtons();
     this.updateTaskNav();
@@ -2991,6 +3318,9 @@ const Modal = {
         <span class="label" onclick="Modal.openPdfTab('${t.pdf}',${t.page||1})">
           <i data-lucide="target"></i> ${Utils.escapeHtml(t.label)}
         </span>
+        <button class="task-ai-btn small" onclick="event.stopPropagation();AIAssistant.teachPracticeTask('${p.id}', ${idx})" title="Научи ме стъпка по стъпка за тази задача">
+          <i data-lucide="graduation-cap"></i> Научи ме
+        </button>
         <span class="diff-stars ${diffClass}" title="Difficulty ${diff}/5">${stars}</span>
         <span class="pg" onclick="Modal.openPdfTab('${t.pdf}',${t.page||1})">p. ${t.page||'?'}</span>
         <span class="go" onclick="Modal.openPdfTab('${t.pdf}',${t.page||1})"><i data-lucide="arrow-right"></i></span>
@@ -3083,26 +3413,48 @@ const Modal = {
     const overlay = document.getElementById('pointModal');
     const on = !overlay.classList.contains('pdf-focus');
     overlay.classList.toggle('pdf-focus', on);
-    Utils.toast(on ? 'PDF focus ON' : 'PDF focus OFF', 'maximize-2');
+    Utils.toast(on ? 'Фокус режим ON' : 'Фокус режим OFF', 'maximize-2');
   },
 
   loadPdf(pdf, page) {
     const frame = document.getElementById('pmPdfFrame');
-    if (!pdf) { frame.src = 'about:blank'; return; }
-    frame.src = Utils.pdfUrl(pdf, page);
+    if (!frame) return;
+    const url = Utils.pdfUrl(pdf, page);
+    if (!url) { frame.src = 'about:blank'; return; }
+    frame.src = url;
   },
 
   switchTab(key, page) {
-    document.querySelectorAll('.pm-tab').forEach(t => t.classList.remove('active'));
-    const tab = document.querySelector(`.pm-tab[data-tab="${key}"]`);
-    if (tab) tab.classList.add('active');
+    document.querySelectorAll('.pm-tab').forEach(t =>
+      t.classList.toggle('active', t.dataset.tab === key));
+    const articlePane = document.getElementById('pmArticlePane');
+    const cardsPane = document.getElementById('pmCardsPane');
+    const frame = document.getElementById('pmPdfFrame');
+    const isPdf = key === 'pdf';
+
+    if (articlePane) articlePane.classList.toggle('active', key === 'article');
+    if (cardsPane) cardsPane.classList.toggle('active', key === 'cards');
+    if (frame) frame.classList.toggle('active', isPdf);
+
+    const searchWrap = document.getElementById('pmPdfSearchWrap');
+    if (searchWrap) searchWrap.style.display = isPdf ? 'flex' : 'none';
+
     const p = getPoint(State.currentModalId);
-    if (p) this.loadPdf(p.pdf, page);
+    if (isPdf) {
+      if (p) this.loadPdf(p.pdf, page || p.page || 1);
+    } else if (key === 'cards') {
+      if (typeof InsightCards !== 'undefined') InsightCards.showList(State.currentModalId);
+    }
   },
 
   openPdfTab(pdf, page) {
     if (!pdf) return;
-    window.open(Utils.pdfUrl(pdf, page), '_blank');
+    const url = Utils.pdfUrl(pdf, page);
+    if (!url) {
+      Utils.toast('PDF източникът не е наличен', 'file-x');
+      return;
+    }
+    window.open(url, '_blank');
   },
 
   close() {
@@ -3527,6 +3879,7 @@ const Scratchpad = {
   color: '#000000',
   currentTool: 'pen',      // ⬅️ ПРЕИМЕНУВАНО от `tool` (беше конфликт с method-а)
   size: 3, grid: true,
+  view: 'sketch',          // sketch | graph
   history: [], historyIdx: -1, maxHistory: 30,
   _ro: null,
   // Line tool state
@@ -3539,6 +3892,7 @@ const Scratchpad = {
   open() {
     document.getElementById('scratchOverlay').classList.add('open');
     if (!this.canvas) this.initCanvas();
+    this.switchView(this.view || 'sketch');
     requestAnimationFrame(() => {
       this.resize(true);
       setTimeout(() => this.resize(true), 50);
@@ -3550,7 +3904,40 @@ const Scratchpad = {
 
   close() {
     if (this.drawing) this.endStroke(null);
+    if (this.view === 'graph' && window.MathPad) MathPad.deactivate();
     document.getElementById('scratchOverlay').classList.remove('open');
+  },
+
+  switchView(view) {
+    view = view === 'graph' ? 'graph' : 'sketch';
+    this.view = view;
+
+    document.querySelectorAll('.scratch-tab').forEach(tab => {
+      tab.classList.toggle('active', tab.dataset.scratchView === view);
+    });
+
+    const sketchPane = document.getElementById('scratchSketchPane');
+    const graphPane = document.getElementById('scratchGraphPane');
+    const sketchTools = document.querySelector('.scratch-tools.sketch-tools');
+    const hint = document.getElementById('scratchHint');
+    const open = document.getElementById('scratchOverlay').classList.contains('open');
+
+    if (sketchPane) sketchPane.hidden = view === 'graph';
+    if (graphPane) graphPane.hidden = view !== 'graph';
+    if (sketchTools) sketchTools.hidden = view === 'graph';
+    if (hint) {
+      hint.textContent = view === 'graph'
+        ? 'Графика: Enter добави · влачи за местене · колело за мащаб · двойно кликване за напасване · Esc close'
+        : 'P pen · L line · T text · E eraser · G grid · Ctrl+Z undo · Esc close · S open';
+    }
+
+    if (view === 'graph') {
+      if (window.MathPad) MathPad.activate();
+    } else {
+      if (window.MathPad) MathPad.deactivate();
+      if (open) this.resize(true);
+    }
+    if (window.Utils && Utils.refreshIcons) Utils.refreshIcons();
   },
 
   initCanvas() {
@@ -3810,6 +4197,10 @@ const Scratchpad = {
   },
 
 toggleGrid() {
+  if (this.view === 'graph' && window.MathPad) {
+    MathPad.toggleGrid();
+    return;
+  }
   this.grid = !this.grid;
   this._syncGridVisual();
 },
@@ -3845,6 +4236,7 @@ toggleGrid() {
   },
 
   undo() {
+    if (this.view === 'graph') return;
     if (this.historyIdx <= 0) return;
     this.historyIdx--;
     this._loadImg(this.history[this.historyIdx]);
@@ -3866,6 +4258,10 @@ toggleGrid() {
   },
 
   clear() {
+    if (this.view === 'graph' && window.MathPad) {
+      MathPad.clearAll();
+      return;
+    }
     if (!confirm('Clear scratchpad?')) return;
     this.ctx.save();
     this.ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -3877,6 +4273,10 @@ toggleGrid() {
   },
 
   save() {
+    if (this.view === 'graph' && window.MathPad) {
+      MathPad.exportPNG();
+      return;
+    }
     const tmp = document.createElement('canvas');
     tmp.width = this.canvas.width;
     tmp.height = this.canvas.height;
@@ -3890,6 +4290,34 @@ toggleGrid() {
     a.download = 'scratch-' + Utils.todayStr() + '-' + Date.now() + '.png';
     a.click();
     Utils.toast('Записано', 'download');
+  },
+
+  sendToAI() {
+    if (this.view === 'graph' && window.MathPad) {
+      MathPad.sendToAI();
+      return;
+    }
+    const c = this.canvas;
+    if (!c) return;
+    if (this.drawing) this.endStroke(null);
+    let hasInk = false;
+    try {
+      const data = this.ctx.getImageData(0, 0, c.width, c.height).data;
+      for (let i = 3; i < data.length; i += 4) {
+        if (data[i] !== 0) { hasInk = true; break; }
+      }
+    } catch (err) { hasInk = true; }
+    if (!hasInk) {
+      Utils.toast('Скицата е празна — нарисувай нещо първо', 'alert-circle');
+      return;
+    }
+    const dataUrl = c.toDataURL('image/png');
+    this.close();
+    AIAssistant.sendImage(
+      dataUrl,
+      'Провери решението ми на тази скица. Кажи какво виждаш, какво е вярно и къде е грешката. Ако нещо не се чете, кажи кое.',
+      'scratchpad.png'
+    );
   },
 };
 
@@ -4183,7 +4611,7 @@ const Keys = {
 
     // Ctrl+Z: Scratchpad (ако е отворен) или глобален Undo
     if (e.ctrlKey && (e.key === 'z' || e.key === 'Z')) {
-      if (scratchOpen) { e.preventDefault(); Scratchpad.undo(); return; }
+      if (scratchOpen && !inField) { e.preventDefault(); Scratchpad.undo(); return; }
       if (!inField) { e.preventDefault(); History.undo(); return; }
     }
 
@@ -4208,9 +4636,10 @@ const Keys = {
     }
 
     // Scratchpad tool shortcuts (only when scratchpad is open)
-    if (scratchOpen && !e.ctrlKey && !e.metaKey && !e.altKey) {
+    if (scratchOpen && !inField && !e.ctrlKey && !e.metaKey && !e.altKey) {
       const k = e.key.toLowerCase();
       if (k === 'g') { e.preventDefault(); Scratchpad.toggleGrid(); return; }
+      if (Scratchpad.view === 'graph') return;
       if (k === 'p') { e.preventDefault(); Scratchpad.tool('pen'); return; }
       if (k === 'l') { e.preventDefault(); Scratchpad.tool('line'); return; }
       if (k === 't') { e.preventDefault(); Scratchpad.tool('text'); return; }
@@ -6191,6 +6620,177 @@ const ArticleLoader = {
 };
 
 /* ═══════════════════════════════════════════════════════════════
+   MODULE: INSIGHT CARDS — olympiad problems with full analysis
+   Index: data/insights_index.js (built by pipeline/build_insight_index.py)
+   Content: generated/insights/<point>_<idx>.md
+   ═══════════════════════════════════════════════════════════════ */
+const InsightCards = {
+  _textCache: new Map(),
+
+  _index() {
+    return (window.INSIGHT_INDEX && window.INSIGHT_INDEX.points) || {};
+  },
+
+  getCards(pointId) {
+    const cards = this._index()[pointId];
+    return Array.isArray(cards) ? cards : [];
+  },
+
+  count(pointId) {
+    return this.getCards(pointId).length;
+  },
+
+  loadText(card) {
+    if (this._textCache.has(card.file)) return this._textCache.get(card.file);
+    const promise = fetch(card.file, { cache: 'no-store' })
+      .then(r => r.ok ? r.text() : '')
+      .catch(() => '');
+    this._textCache.set(card.file, promise);
+    return promise;
+  },
+
+  _normalizeMath(md) {
+    // insight cards use \[...\] and \(...\); the shared markdown renderer
+    // protects $$...$$ / $...$ before doing paragraph splitting.
+    return String(md || '')
+      .replace(/\\\[/g, () => '$$')
+      .replace(/\\\]/g, () => '$$')
+      .replace(/\\\(/g, () => '$')
+      .replace(/\\\)/g, () => '$');
+  },
+
+  _md(md) {
+    const src = this._normalizeMath(md);
+    if (typeof AIAssistant !== 'undefined' && typeof AIAssistant.renderMarkdown === 'function') {
+      return AIAssistant.renderMarkdown(src);
+    }
+    return Utils.escapeHtml(src).replace(/\n/g, '<br>');
+  },
+
+  _sections(md) {
+    const sections = [];
+    let current = { title: '', body: '' };
+    for (const line of String(md || '').split('\n')) {
+      const m = line.match(/^##\s+(.+?)\s*$/);
+      if (m) {
+        sections.push(current);
+        current = { title: m[1], body: '' };
+      } else {
+        current.body += line + '\n';
+      }
+    }
+    sections.push(current);
+    return sections.filter(s => s.title || s.body.trim());
+  },
+
+  _difficulty(card) {
+    const map = { easy: 'лесна', medium: 'средна', hard: 'трудна' };
+    return map[card.difficulty] || card.difficulty || '';
+  },
+
+  _esc(s) {
+    return Utils.escapeHtml(String(s == null ? '' : s));
+  },
+
+  _badges(card) {
+    const diff = this._difficulty(card);
+    const pills = [];
+    if (diff) pills.push(`<span class="pm-card-badge diff-${this._esc(card.difficulty || '')}">${this._esc(diff)}</span>`);
+    (card.techniques || []).slice(0, 4).forEach(t => {
+      pills.push(`<span class="pm-card-badge">${this._esc(String(t).replace(/_/g, ' '))}</span>`);
+    });
+    return pills.join('');
+  },
+
+  async showList(pointId) {
+    const pane = document.getElementById('pmCardsPane');
+    if (!pane) return;
+    const cards = this.getCards(pointId);
+    if (!cards.length) {
+      pane.innerHTML = '<div class="pm-card-empty"><i data-lucide="trophy"></i><div>За тази точка още няма олимпийски задачи с разбор.</div></div>';
+      Utils.refreshIcons();
+      return;
+    }
+
+    pane.innerHTML = '<div class="loading">⏳ Зареждане на картите…</div>';
+    const texts = await Promise.all(cards.map(c => this.loadText(c)));
+    if (State.currentModalId !== pointId) return;
+
+    const items = cards.map((card, i) => {
+      const sections = this._sections(texts[i]);
+      const statement = sections.length ? sections[0].body : texts[i];
+      const snippet = this._md(statement);
+      return `<div class="pm-card-item" role="button" tabindex="0"
+          onclick="InsightCards.openCard('${this._esc(pointId)}', ${i})"
+          onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();InsightCards.openCard('${this._esc(pointId)}', ${i})}">
+        <span class="pm-card-index">${i + 1}</span>
+        <span class="pm-card-main">
+          <span class="pm-card-source">${this._esc(card.source || 'Олимпийска задача')}</span>
+          <span class="pm-card-badges">${this._badges(card)}</span>
+          <span class="pm-card-snippet">${snippet}</span>
+        </span>
+        <i data-lucide="chevron-right"></i>
+      </div>`;
+    }).join('');
+
+    pane.innerHTML = `
+      <div class="pm-cards-head">
+        <div class="pm-cards-title"><i data-lucide="trophy"></i> Олимпийски задачи <span class="pm-cards-count">${cards.length}</span></div>
+        <div class="pm-cards-sub">Реални задачи с пълен разбор: условие, идея, как да се сетиш, решение и чести грешки.</div>
+      </div>
+      <div class="pm-card-list">${items}</div>`;
+    Utils.refreshIcons();
+  },
+
+  async openCard(pointId, idx) {
+    const pane = document.getElementById('pmCardsPane');
+    if (!pane) return;
+    const cards = this.getCards(pointId);
+    const card = cards[idx];
+    if (!card) return;
+
+    pane.innerHTML = '<div class="loading">⏳ Зареждане…</div>';
+    const md = await this.loadText(card);
+    if (State.currentModalId !== pointId || !md) {
+      if (!md) pane.innerHTML = '<div class="pm-card-empty"><i data-lucide="alert-circle"></i><div>Картата не можа да се зареди.</div></div>';
+      Utils.refreshIcons();
+      return;
+    }
+
+    const sections = this._sections(md);
+    const openTitles = [/^1[.)\s]/, /^4[.)\s]/];
+    const sectionHtml = sections.map(s => {
+      const open = openTitles.some(re => re.test(s.title || ''));
+      return `<details class="pm-card-section"${open ? ' open' : ''}>
+        <summary>${this._esc(s.title || 'Съдържание')}</summary>
+        <div class="pm-card-section-body">${this._md(s.body)}</div>
+      </details>`;
+    }).join('');
+
+    const refs = (card.lessonRefs || []).filter(id => id && id !== pointId);
+    pane.innerHTML = `
+      <div class="pm-card-reader">
+        <div class="pm-card-reader-head">
+          <button class="pm-btn" onclick="InsightCards.showList('${this._esc(pointId)}')">
+            <i data-lucide="arrow-left"></i> Всички карти
+          </button>
+          <div class="pm-card-reader-source">${this._esc(card.source || 'Олимпийска задача')}</div>
+        </div>
+        <div class="pm-card-reader-meta">
+          ${this._badges(card)}
+          ${refs.length ? `<span class="pm-card-refs-label">Уроци:</span>${refs.map(id => `<button class="pm-card-ref" onclick="InsightCards.gotoPoint('${this._esc(id)}')">${this._esc(id)}</button>`).join('')}` : ''}
+        </div>
+        ${sectionHtml}
+      </div>`;
+    Utils.refreshIcons();
+  },
+
+  gotoPoint(pointId) {
+    if (typeof Modal !== 'undefined') Modal.open(pointId);
+  },
+};
+
+/* ═══════════════════════════════════════════════════════════════
    MODULE: ARTICLE REFRESHER — polls /api/articles/status
    Автоматично презарежда отворения modal / expanded points,
    когато pipeline запише нова версия на article.json.
@@ -6255,7 +6855,8 @@ const ArticleRefresher = {
         const explEl = document.getElementById('pmExplanation');
         const scrollTop = explEl ? explEl.scrollTop : 0;
         try {
-          Modal.open(curId);
+          const activeTab = document.querySelector('.pm-tab.active')?.dataset.tab || 'article';
+          Modal.open(curId, { tab: activeTab });
           setTimeout(() => {
             const el = document.getElementById('pmExplanation');
             if (el) el.scrollTop = scrollTop;
@@ -6864,6 +7465,8 @@ const PageState = {
   },
 
   restoreModal() {
+    // В AI Studio режим статиите се отварят поискано, не автоматично.
+    if (Store.state && Store.state.ui && Store.state.ui.aiMode !== false) return;
     const id = this._data.modalId;
     if (!id || !getPoint(id)) return;
     const age = Date.now() - (this._data.modalOpenedAt || 0);
@@ -6886,8 +7489,8 @@ const PageState = {
 
     // Modal
     const origModalOpen = Modal.open.bind(Modal);
-    Modal.open = function (id) {
-      origModalOpen(id);
+    Modal.open = function (id, opts) {
+      origModalOpen(id, opts);
       self._data.modalId = id;
       self._data.modalOpenedAt = Date.now();
       self.saveDebounced();
@@ -6987,8 +7590,25 @@ PageState.restore();
   </div>
 </div>
 
+<!-- ═══ COLLECTION IMPORTER MODAL ═══ -->
+<div class="ai-memory-overlay" id="collectionImporterOverlay"
+     onclick="if(event.target===this)CollectionImporter.close()">
+  <div class="ai-memory-modal ci-modal">
+    <div class="ai-memory-header">
+      <h2><i data-lucide="folder-plus"></i> Внеси задачи от сборник</h2>
+      <button onclick="CollectionImporter.close()" title="Затвори">
+        <i data-lucide="x"></i>
+      </button>
+    </div>
+    <div class="ai-memory-body" id="collectionImporterBody"></div>
+  </div>
+</div>
+
 <script src="data/config.js"></script>
-<script src="ai_assistant.js"></script>
+<script src="ai_assistant.js?v=20261225"></script>
+<script src="math_engine.js"></script>
+<script src="math_pad.js"></script>
+<script src="ai_math.js"></script>
 
 </body>
 </html>
