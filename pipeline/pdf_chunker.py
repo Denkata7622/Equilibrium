@@ -75,9 +75,40 @@ logging.basicConfig(
 log = logging.getLogger("chunker")
 
 
+def _load_dotenv(env_path: Path):
+    if not env_path.exists():
+        return
+    for line in env_path.read_text(encoding="utf-8-sig").splitlines():
+        line = line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        k, v = line.split("=", 1)
+        os.environ.setdefault(k.strip(), v.strip().strip('"').strip("'"))
+
+
+def _resolve_env(obj):
+    if isinstance(obj, dict):
+        return {k: _resolve_env(v) for k, v in obj.items()}
+    if isinstance(obj, list):
+        return [_resolve_env(v) for v in obj]
+    if isinstance(obj, str):
+        return re.sub(
+            r"\$\{([A-Za-z_][A-Za-z0-9_]*)\}",
+            lambda m: os.getenv(m.group(1), m.group(0)),
+            obj,
+        )
+    return obj
+
+
 def load_config():
-    with open(BASE_DIR / "config.json", "r", encoding="utf-8") as f:
-        return json.load(f)
+    with open(BASE_DIR / "config.json", "r", encoding="utf-8-sig") as f:
+        cfg = json.load(f)
+
+    env_rel = cfg.get("env_file", ".env")
+    env_path = (BASE_DIR.parent / env_rel).resolve()
+    _load_dotenv(env_path)
+
+    return _resolve_env(cfg)
 
 CONFIG = load_config()
 
@@ -1515,7 +1546,7 @@ class PDFChunker:
         if not markers:
             log.warning(f"[{pdf_name}] No enumeration markers found — model didn't follow Step 1")
 
-        self.state.add_cost(0.03)  # средна ~cost на gpt-6.1-sol
+        self.state.add_cost(0.03)  # средна ~cost на gpt-6.2-sol
 
         # Validation (Phase 1: log only, не блокира)
         val = _validate_extraction(problems, text, pdf_name)
@@ -2145,7 +2176,7 @@ class PDFChunker:
                     )
                 else:  # L3
                     problems = self._extract_problems(
-                        text, name, "L3", model_override="openai/gpt-6.1-sol"
+                        text, name, "L3", model_override="openai/gpt-6.2-sol"
                     ) or []
             except BudgetExhausted:
                 raise

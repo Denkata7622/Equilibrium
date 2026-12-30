@@ -117,10 +117,43 @@ except ImportError:
 # CONFIG
 # ═══════════════════════════════════════════════════════════════
 BASE_DIR = Path(__file__).parent.resolve()
+PROJECT_ROOT = BASE_DIR.parent
+
+
+def load_env_file(path: Path) -> None:
+    """Зарежда .env от root директорията без външна зависимост."""
+    if not path.is_file():
+        return
+
+    for raw_line in path.read_text(encoding="utf-8").splitlines():
+        line = raw_line.strip()
+
+        if not line or line.startswith("#"):
+            continue
+
+        if line.startswith("export "):
+            line = line[7:].lstrip()
+
+        if "=" not in line:
+            continue
+
+        key, value = line.split("=", 1)
+        key = key.strip()
+        value = value.strip()
+
+        if len(value) >= 2 and value[0] == value[-1] and value[0] in ("'", '"'):
+            value = value[1:-1]
+
+        if key:
+            os.environ[key] = value
+
+
+load_env_file(PROJECT_ROOT / ".env")
+
 
 # ── cost tracker init ──
 from cost_tracker import init as _ct_init, track_call as _track_call
-_ct_init(BASE_DIR.parent / "generated" / "costs" / "ledger.jsonl")
+_ct_init(PROJECT_ROOT / "generated" / "costs" / "ledger.jsonl")
 
 
 DEFAULT_CONFIG = {
@@ -128,7 +161,7 @@ DEFAULT_CONFIG = {
         "provider": "openai-compatible",
         "api_url": "https://ai.hackclub.com/proxy/v1/chat/completions",
         "api_key": "",
-        "model": "openai/gpt-6.1-sol",
+        "model": "openai/gpt-6.2-sol",
         "max_tokens": 32000,
         "temperature": 0.3,
         "cost_per_call_usd": 0.015,
@@ -207,6 +240,17 @@ def load_config() -> dict:
 
 
 CONFIG = load_config()
+
+# ── Environment overrides ──
+hackclub_api_key = os.getenv("HACKCLUB_API_KEY", "").strip()
+hackclub_api_url = os.getenv("HACKCLUB_API_URL", "").strip()
+
+for role in ("generator", "verifier"):
+    if hackclub_api_key:
+        CONFIG[role]["api_key"] = hackclub_api_key
+
+    if hackclub_api_url:
+        CONFIG[role]["api_url"] = hackclub_api_url
 
 
 # ═══════════════════════════════════════════════════════════════
