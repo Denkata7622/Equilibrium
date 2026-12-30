@@ -7,3 +7,91 @@ __pycache__/
 *.tmp
 generated/logs/
 generated/cache/
+# ═══════════════════════════════════════════════════════════════
+# СЕКРЕТИ — никога не commit-вай тези
+# ═══════════════════════════════════════════════════════════════
+.env
+.env.*
+!.env.example
+*.key
+*_secret*
+config.json
+config.json.bak
+config.js
+!config.example.js
+!data/config.example.js
+!data/config.js
+
+# Backup-и на конфигурации
+backups/
+**/config.json.bak
+**/*.bak
+**/*.bak-*
+
+# ═══════════════════════════════════════════════════════════════
+# PYTHON
+# ═══════════════════════════════════════════════════════════════
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+env/
+venv/
+.venv/
+ENV/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# ═══════════════════════════════════════════════════════════════
+# ЛОГОВЕ И STATE
+# ═══════════════════════════════════════════════════════════════
+pipeline/logs/
+pipeline/state.json
+pipeline/progress.json
+pipeline/memory.json
+pipeline/queue.jsonl
+generated/logs/
+generated/state/
+generated/cache/
+generated/collections/
+generated/costs/ledger.jsonl
+generated/costs/combined.json
+*.log
+
+# ═══════════════════════════════════════════════════════════════
+# ВРЕМЕННИ ФАЙЛОВЕ
+# ═══════════════════════════════════════════════════════════════
+*.tmp
+*.tmp.*
+*.swp
+*~
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ═══════════════════════════════════════════════════════════════
+# ЛИЧНИ ЕКСПОРТИ (не са част от сайта)
+Gemini_чатове/
+
+# PDF ИЗТОЧНИЦИ (големи файлове — по избор)
+# ═══════════════════════════════════════════════════════════════
+# Разкоментирай, ако НЕ искаш PDF-ите в repo-то:
+# Задачи_Минали_Години/
+# Материали_БГ/
+# Материали_EN/
+
+# ═══════════════════════════════════════════════════════════════
+# PIPELINE SCRATCH FILES
+# ═══════════════════════════════════════════════════════════════
+pipeline/_dump*.txt
+pipeline/_unknown.txt
+pipeline/_*.tmp
+pipeline/_state_dump.csv
+pipeline/quality_report.txt
+pipeline/show_refs
+pipeline/refs.txt
+pipeline/tests/_work/
+pipeline/tests/work_*/
+pipeline/tests/tmp*/

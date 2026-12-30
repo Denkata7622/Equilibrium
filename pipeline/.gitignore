@@ -1,0 +1,12 @@
+﻿.env
+.env.*
+config.json
+config.json.bak
+*.bak
+logs/
+state.json
+progress.json
+memory.json
+__pycache__/
+*.pyc
+*.tmp
