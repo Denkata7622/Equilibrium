@@ -100,6 +100,7 @@ try:
     from prompts import (
         format_prompt,
         ARTICLE_PROMPT,
+        ARTICLE_PROMPT_VERSION,
         ARTICLE_VERIFICATION_PROMPT,
     )
 except ImportError as e:
@@ -841,6 +842,7 @@ class Writer:
             "self_quiz": self_quiz,
             "generator_model": gen_model,
             "verifier_model": ver_model if item.verification else None,
+            "prompt_version": ARTICLE_PROMPT_VERSION,
         }
         (folder / "metadata.json").write_text(
             json.dumps(meta, ensure_ascii=False, indent=2), encoding="utf-8"
@@ -1788,6 +1790,7 @@ class Pipeline:
             word_count=len(article_md.split()),
             generator_model=CONFIG["generator"]["model"],
             verifier_model=CONFIG["verifier"]["model"],
+            prompt_version=ARTICLE_PROMPT_VERSION,
             attempts=item.attempts,
             math_errors=len(verification.get("math_errors", [])) if verification else 0,
             issues=len(verification.get("issues", [])) if verification else 0,
@@ -2224,6 +2227,14 @@ def main():
          "Keeps old versions (v1, v2, v3…). "
          "Accepts '7.5' or '7.5,8.1'"
 )
+    parser.add_argument(
+        "--gen-model", default=None,
+        help="Override generator model за тази операция (напр. от dashboard-а)"
+    )
+    parser.add_argument(
+        "--verify-model", default=None,
+        help="Override verifier model за тази операция (напр. от dashboard-а)"
+    )
 
     sub = parser.add_subparsers(dest="cmd")
     p_add = sub.add_parser("add", help="Ръчно добави item в queue")
@@ -2244,6 +2255,10 @@ def main():
         CONFIG["daily_budget_usd"] = args.budget
     if args.budget_stop is not None:
         CONFIG["budget_stop_pct"] = args.budget_stop
+    if args.gen_model:
+        CONFIG["generator"]["model"] = args.gen_model.strip()
+    if args.verify_model:
+        CONFIG["verifier"]["model"] = args.verify_model.strip()
 
     if args.check_config:
         print(json.dumps(CONFIG, indent=2, ensure_ascii=False))

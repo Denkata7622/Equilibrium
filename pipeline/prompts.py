@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """prompts.py — task prompts за AI-овете."""
+import hashlib
 import re
 
 from personas import (
@@ -636,9 +637,18 @@ INSIGHT_VERIFICATION_USER_TEMPLATE = """═══ КОНТЕКСТ ═══
 """
 
 
+# Версия на authoring промпта за статии. Хешът се мени автоматично при
+# промяна в ARTICLE_PROMPT / ARTICLE_VERIFICATION_PROMPT, така че dashboard-ът
+# може да намери статии, писани с по-стар промпт, без ръчно bump-ване.
+ARTICLE_PROMPT_VERSION = hashlib.sha256(
+    (ARTICLE_PROMPT + "\n\n" + ARTICLE_VERIFICATION_PROMPT).encode("utf-8")
+).hexdigest()[:12]
+
+
 __all__ = [
     "format_prompt",
     "ARTICLE_PROMPT",
+    "ARTICLE_PROMPT_VERSION",
     "ARTICLE_VERIFICATION_PROMPT",
     "INSIGHT_PROMPT",
     "INSIGHT_USER_TEMPLATE",
