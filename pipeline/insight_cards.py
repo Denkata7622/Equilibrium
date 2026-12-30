@@ -1199,10 +1199,12 @@ def main():
     if args.accept:
         for k in args.accept:
             accept_card(state, k)
+        _refresh_site_index()
         return
 
     if args.enrich:
         enrich_cards(args.point, args.limit, args.dry_run, args.force)
+        _refresh_site_index()
         return
 
     if args.stats:
@@ -1265,6 +1267,19 @@ def main():
             break
 
     log.info(f"session done: {done} cards, budget: ${state.budget_spent():.2f}")
+    _refresh_site_index()
+
+
+def _refresh_site_index():
+    """Keep data/insights_index.js in sync with the cards on disk."""
+    try:
+        try:
+            from build_insight_index import main as build_index
+        except ImportError:
+            from pipeline.build_insight_index import main as build_index
+        build_index()
+    except Exception as exc:
+        log.warning(f"site index refresh failed: {exc}")
 
 
 if __name__ == "__main__":
